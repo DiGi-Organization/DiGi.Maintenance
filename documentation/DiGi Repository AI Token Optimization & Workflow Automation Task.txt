@@ -1,0 +1,37 @@
+# TASK: DiGi Repository AI Token Optimization & Workflow Automation
+
+## Objective
+Analyze the repetitive AI workflows and documentation guidelines within the DiGi repository. Your goal is to reduce token consumption during routine maintenance tasks by shifting static context, boilerplate generation, and repetitive instructions from raw prompt text into automated local scripts (`\GitHub\DiGi\DiGi.Maintenance\Scripts`) and modular skills. 
+
+**Strict Constraint:** All optimizations must be lossless with regard to output quality. Code style (e.g., explicit C# typing, English naming conventions, comprehensive XML documentation) and architectural accuracy must remain uncompromised.
+
+---
+
+## Scope of Investigation
+1. **Guidelines Audit:** Review all documentation and rules under:
+   `\GitHub\DiGi\DiGi.Maintenance\documentation\AI Guidelines`
+2. **Script Assessment:** Inspect existing automation tools under:
+   `\GitHub\DiGi\DiGi.Maintenance\Scripts`
+
+---
+
+## Execution Plan
+
+### Phase 1: Audit & Identify Bottlenecks
+- **Context Bloat Analysis:** Identify which parts of the AI guidelines are repeatedly injected into prompts unnecessarily (e.g., static boilerplate, recurring formatting rules, verbose architectural constraints).
+- **Repetitive Tasks Identification:** Map out routine DiGi maintenance tasks (e.g., code refactoring reviews, API stub generation, documentation sync, dependency updates) that currently consume high token counts due to full-file reads or redundant prompting.
+
+### Phase 2: Script & Tool Offloading
+- Determine which rule checks and context gatherings can be handled deterministically by C# or PowerShell scripts in `DiGi.Maintenance\Scripts` rather than LLM reasoning.
+- Design pre-processing wrappers or CLI commands that output concise JSON payloads, AST summaries, or targeted code diffs instead of passing entire raw source files to the model.
+- Define modular prompt templates or skill definitions that reference cached guidelines rather than inline text.
+
+### Phase 3: Quality Guardrail Verification
+- Establish a validation checklist to ensure that automated pre-processing and compressed prompts do not strip out critical metadata required for DiGi's BIM/GIS integrations, explicit variable types, or English XML docs.
+
+---
+
+## Expected Deliverables
+1. **Audit Report:** A summary of high-token-cost areas found in the AI Guidelines and routine workflows.
+2. **Automation Strategy:** Recommendations for new or updated scripts in `\GitHub\DiGi\DiGi.Maintenance\Scripts` to handle pre-processing.
+3. **Slimmed Prompt Templates:** Optimized, token-efficient prompt structures that incorporate script outputs and modular references.
