@@ -68,6 +68,12 @@
       "route": "Tray-application background tasks, `UI<Task>` dialogs, `VisualBackgroundTasks` registration, post tasks"
     },
     {
+      "file": "Coding - Task Prompts and Settings.md",
+      "category": "Coding",
+      "description": "Use when adding or changing a tray task prompt (options) window or its Import/Export settings buttons - SetControls/TryReadOptions/TryGetOptions/TryReadSettings split, lenient export vs the OK gate, empty-scope rules, SettingsRoundTrip/Refusals facts, footer layout.",
+      "route": "Add/change a tray `*OptionsWindow` prompt or its Import/Export settings buttons (the four-method split, empty-scope round trip, settings + layout facts)"
+    },
+    {
       "file": "Coding - WPF Deferred Loading.md",
       "category": "Coding",
       "description": "Use when a WPF window or dialog needs slow data, or when checking WPF layout without its host - open at once, background read, progress bar, cancel on Closed, null means unknown, STA facts, off-screen render harness.",
