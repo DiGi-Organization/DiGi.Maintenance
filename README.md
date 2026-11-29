@@ -209,6 +209,7 @@ root) and are mirrored per repository as skills under `.agents/skills/<skill-nam
 | `GitHub - Workspace Setup.md` | Folder layout and new-machine setup. |
 | `GitHub Wiki.md` | Editing wiki pages. |
 | `Maintenance - Scripts.md` | `DiGi.Maintenance/Scripts`; scripted edits and line endings. |
+| `Maintenance - Local Model Server.md` | Delegating to the local LM Studio model; sizing a sub-agent task. |
 | `Maintenance - AI Guidelines Propagation.md` | Adding, splitting or removing a guideline. |
 
 > **One data rule worth knowing before it bites you:** a GIS county `code` does **not** identify one row — 406 county
