@@ -149,16 +149,16 @@ PowerShell -ExecutionPolicy Bypass -File ".\InstallPythonEnvironment.ps1" -Pytho
 ```
 
 ### Copy User Files
-Copies `user files` configuration folders from all DiGi repositories to the backup data directory (`USER_FILES_BACKUP_DIRECTORY` in `user files/Directories.conf`), excluding `reports` folders, or restores from the backup directory back to matching repositories when `-Reverse` or `-Restore` is specified.
+Backs up each DiGi repository's `user files` folder to the destination as `<destination>\<repository>\user files`, or restores them from the destination into the workspace with `-Reverse` (alias `-Restore`). It iterates the top-level `DiGi.*` repositories under the workspace root, so a nested `bin\user files` is never touched; repositories without a `user files` folder are skipped; the top-level `reports` folder is never copied. It is a copy, not a mirror - files deleted at the source remain at the destination. The destination is `-Destination`, or `USER_FILES_BACKUP_DIRECTORY` in `user files/Directories.conf` when the parameter is omitted (neither set exits 1). On restore, a destination folder for a repository that is not in the workspace (for example bodyplan) is reported, not created. Exit codes: 0 success, 1 nothing was copied or restored or a copy failed, 2 invalid invocation (no `DiGi.*` repository under `-Root`).
 ```powershell
-# Copy user files to backup directory
+# Back up every repository's 'user files' to USER_FILES_BACKUP_DIRECTORY
 PowerShell -ExecutionPolicy Bypass -File ".\CopyUserFiles.ps1"
 
-# Restore user files from backup directory to workspace
-PowerShell -ExecutionPolicy Bypass -File ".\CopyUserFiles.ps1" -Reverse
+# Back up to an explicit destination: <destination>\<repo>\user files
+PowerShell -ExecutionPolicy Bypass -File ".\CopyUserFiles.ps1" -Destination "<BackupDirectory>"
 
-# Override backup directory explicitly via parameter
-PowerShell -ExecutionPolicy Bypass -File ".\CopyUserFiles.ps1" -Destination "<PathToBackupDirectory>"
+# Restore 'user files' from the backup into the workspace
+PowerShell -ExecutionPolicy Bypass -File ".\CopyUserFiles.ps1" -Reverse
 ```
 
 ### Pull Branches Across All Repositories
@@ -180,7 +180,7 @@ PowerShell -ExecutionPolicy Bypass -File ".\CommitAllRepos.ps1" -Message "Update
 ```
 
 ### Push All Repositories
-Pushes commits across all DiGi repositories.
+Pushes commits across all DiGi repositories, including `templates/DiGi.Template`.
 ```powershell
 PowerShell -ExecutionPolicy Bypass -File ".\PushAllRepos.ps1"
 ```

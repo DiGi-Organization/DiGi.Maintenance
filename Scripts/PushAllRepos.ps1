@@ -1,5 +1,11 @@
 $baseDir = (Resolve-Path "$PSScriptRoot\..\..").Path
-$targetDirectories = Get-ChildItem -Path $baseDir -Directory -Filter "DiGi.*"
+$targetDirectories = @(Get-ChildItem -Path $baseDir -Directory -Filter "DiGi.*")
+
+# The repository template is swept by UpdateAgents.ps1 too, so it collects commits that need pushing
+$templateDir = Join-Path $baseDir "templates\DiGi.Template"
+if (Test-Path $templateDir) {
+    $targetDirectories += Get-Item $templateDir
+}
 
 foreach ($dir in $targetDirectories) {
     $dirPath = $dir.FullName
