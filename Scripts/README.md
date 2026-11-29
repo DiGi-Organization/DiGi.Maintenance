@@ -15,6 +15,14 @@ Copy `files/Directories.conf` to `user files/Directories.conf` and configure the
 - `INCLUDE_LAYA_MODELS`: Opt-in, parsed the same way. Deploys the Laya runtime package and released checkpoints to `SOFTWARE_DIRECTORY\DiGi.Laya` with `DeployLaya.ps1` after the software syncs (`Deploy.ps1`).
 - `LAYA_MODELS_DIRECTORY`: Released Laya checkpoints on this machine, outside the workspace — one subfolder per model, with an optional `<name>.calibration.json` beside it.
 
+### `user files/LocalModelServer.conf`
+Optional. Copy `files/LocalModelServer.conf` to `user files/LocalModelServer.conf` to configure `LocalModelServer.ps1`. Precedence: script parameter > environment variable of the same name > this file > built-in default.
+- `LMS_BASE`: LM Studio endpoint (default `http://localhost:1234`). A non-loopback address is machine-specific — keep it here, never in a committed file.
+- `LMS_MODEL`: model key (default `qwen/qwen3.8-27b`).
+- `LMS_CPU_THREADS`: CPU thread pool written by `profile apply` (default 8).
+- `LMS_CLIENT_PROMPT_BUDGET`, `LMS_OUTPUT_RESERVE`, `LMS_OVERHEAD`: the agent client's max prompt, max output and fixed per-request overhead (defaults 114688 / 16384 / 40800).
+- `LMS_SESSION_ROOT`: folder of per-session `events.jsonl` read by `sessions` (default `%USERPROFILE%\.copilot\session-state`).
+
 ---
 
 ## Execution Commands
@@ -65,6 +73,21 @@ PowerShell -NoProfile -ExecutionPolicy Bypass -File ".\MeasureAgentContext.ps1"
 # section of the base version may be lost (it may move to the guideline's Evidence file or another guideline)
 PowerShell -NoProfile -ExecutionPolicy Bypass -File ".\CheckGuidelineLossless.ps1" -BaseRef HEAD
 PowerShell -NoProfile -ExecutionPolicy Bypass -File ".\CheckGuidelineLossless.ps1" -BaseRef HEAD -Name "Coding - General.md" -Detail
+```
+
+### Local Model Server (LM Studio)
+PowerShell 7 CLI for the local LM Studio server used by agent and sub-agent sessions (`Maintenance - Local Model Server.md`). Exit codes: 0 OK, 1 a check or request failed, 2 usage error. `profile apply` and `preflight -Fix` rewrite the model's per-model defaults (backup first) and reload it, which interrupts running requests. `chat`, `tokens -Exact` and `e2e` send file contents to `LMS_BASE`.
+```powershell
+pwsh -NoProfile -File ".\LocalModelServer.ps1" help
+pwsh -NoProfile -File ".\LocalModelServer.ps1" status                     # model, context, slots/KV, VRAM, budgets
+pwsh -NoProfile -File ".\LocalModelServer.ps1" preflight                  # gate before local children; -Fix applies Agent131k
+pwsh -NoProfile -File ".\LocalModelServer.ps1" profile list               # show | apply <Name> [-WhatIf]
+pwsh -NoProfile -File ".\LocalModelServer.ps1" logs -Errors -Since (Get-Date).AddHours(-1)
+pwsh -NoProfile -File ".\LocalModelServer.ps1" tokens "..\documentation\AI Guidelines\*.md"   # -Exact asks the server
+pwsh -NoProfile -File ".\LocalModelServer.ps1" chat -Prompt "Summarise" -Path ".\GetApi.ps1" -MaxTokens 1024
+pwsh -NoProfile -File ".\LocalModelServer.ps1" e2e                        # -ReferencePath <docs> to test with another corpus
+pwsh -NoProfile -File ".\LocalModelServer.ps1" sessions -Last 5 -Errors
+pwsh -NoProfile -File ".\LocalModelServer.ps1" mdcheck "..\documentation\AI Guidelines\Maintenance - Local Model Server.md"
 ```
 
 ### Check Host Dependencies
