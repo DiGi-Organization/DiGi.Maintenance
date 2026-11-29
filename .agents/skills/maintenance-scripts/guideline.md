@@ -35,6 +35,7 @@ Key=value files, git-ignored, templates in `files/`. A missing key behaves one o
 |---|---|---|
 | `Directories.conf` | `SOFTWARE_DIRECTORY`, `USER_FILES_BACKUP_DIRECTORY`, `GLOBAL_AGENTS_FILE`, `INCLUDE_YEAR_BUILT_PREDICTION_EXTENSION`, `INCLUDE_LAYA_MODELS`, `LAYA_MODELS_DIRECTORY` | `Deploy.ps1`, `CopyUserFiles.ps1`, `UpdateAgents.ps1`, `DeployLaya.ps1` |
 | `WebAPI_Diagnostics.conf` | diagnostic key | `InvestigateServer.ps1` (`-Key` overrides) |
+| `LocalModelServer.conf` | `LMS_BASE`, `LMS_MODEL`, `LMS_CPU_THREADS`, `LMS_CLIENT_PROMPT_BUDGET`, `LMS_OUTPUT_RESERVE`, `LMS_OVERHEAD`, `LMS_SESSION_ROOT` (an environment variable of the same name overrides; all optional) | `LocalModelServer.ps1` (`Maintenance - Local Model Server.md`) |
 
 Never hard-code a machine path or add a custom `.gitignore` record — add a key (template in `files/`, documented in
 `Scripts/README.md`). Booleans are opt-in (`true`, `1`, `yes`). Never print a conf (`Coding - General.md` §3); secrets for
@@ -125,6 +126,7 @@ Read-only, compact output (§5.7). Each replaces a reading that costs far more c
 | Which issues match? | `FilterIssues.ps1` (`GitHub - Issues.md` §4) | raw `gh` JSON |
 | What does every agent session load? | `MeasureAgentContext.ps1` | — |
 | Did a guideline edit lose a fact? | `CheckGuidelineLossless.ps1 -BaseRef HEAD` | diffing by eye |
+| Is the local model server ready for children, and does this input fit one? | `LocalModelServer.ps1 preflight` / `tokens <files>` (`Maintenance - Local Model Server.md` §5) | LM Studio logs, `lms ps`, `nvidia-smi` |
 
 `CheckGuidelineRules.ps1` is text-based: a reported line is a candidate, not a verdict, and it repeats nothing the build
 already fails on. `GetApi.ps1` is as fresh as the last build of the assembly. The same commands are packaged as workflow
