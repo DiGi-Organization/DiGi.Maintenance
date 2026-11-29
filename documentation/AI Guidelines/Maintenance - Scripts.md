@@ -64,8 +64,10 @@ They walk `Get-ChildItem -Directory -Filter "DiGi.*"` under the workspace root (
   keeps top-level `*.conf`; `runtimes`, satellite resource folders and any top-level folder mirroring a subfolder of the
   source's `files`/`user files` are runtime assets that travel with `bin`. `-ExcludeDirectory`/`-ExcludeFile` keep run
   artifacts (`reports/`, logs) out; an output writing unpredictable folder names needs an allowlist.
-- **`CopyUserFiles.ps1`** backs up/restores every repository's `user files/` to `USER_FILES_BACKUP_DIRECTORY` (never
-  `reports/`); `-Reverse` restores on a new machine.
+- **`CopyUserFiles.ps1`** iterates the top-level `DiGi.*` repositories, copying each `user files/` to
+  `USER_FILES_BACKUP_DIRECTORY\<repo>\user files` (or `-Destination`); a nested `bin\user files` is never touched; the
+  top-level `reports/` is never copied; nothing copied, or a failed copy, exits 1; `-Reverse` restores on a new machine
+  (a destination folder outside the workspace, e.g. bodyplan, is reported, not created).
 - Live-server checks are `InvestigateServer.ps1` / manual `curl` only — never `DiGi.Test` (`Coding - Deployed WebAPI.md`).
 
 ## 5. Writing a new script

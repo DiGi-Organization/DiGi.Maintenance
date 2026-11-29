@@ -1,173 +1,185 @@
 <#
 .SYNOPSIS
-    Finds "user files" directories in all DiGi solutions/repositories and copies them to/from the target backup data directory (excluding 'reports' folders).
+    Copies each DiGi repository's "user files" folder to a destination directory, or restores it from there.
 
 .DESCRIPTION
-    1. Reads target backup directory from parameter or 'user files/Directories.conf'.
-    2. By default, searches for "user files" folders across all DiGi repositories under the workspace root and copies them to the backup directory (excluding 'reports' folders).
-    3. If -Reverse (or -Restore) is specified, copies "user files" from the backup directory back into matching workspace repositories (excluding 'reports' folders).
+    Iterates the top-level DiGi.* repositories under the workspace root. For each repository that has a "user files"
+    subfolder, copies its contents to <Destination>\<repository>\user files. A nested folder such as bin\user files
+    is never touched. The top-level "reports" subfolder is never copied. This is a copy, not a mirror: files deleted
+    at the source remain at the destination.
+
+    With -Reverse (alias -Restore), restores "user files" from the destination back into the workspace repositories.
+    A destination folder for a repository that is not under the workspace root (for example bodyplan) is reported,
+    not created.
+
+    The destination is the -Destination parameter, or USER_FILES_BACKUP_DIRECTORY from
+    DiGi.Maintenance\user files\Directories.conf when the parameter is empty. Neither set: exit code 1.
+
+    Exit codes: 0 success, 1 nothing was copied or restored or a copy failed, 2 invalid invocation (the root does
+    not exist, or no DiGi.* repository is found under it).
 
 .PARAMETER Destination
-    Target root directory where user files folders will be copied or restored from.
+    Root directory of the backup. Each repository is stored as <Destination>\<repository>\user files.
 
 .PARAMETER Reverse
-    If specified, restores "user files" from the backup directory back to matching repositories in the workspace.
+    Restores "user files" from the destination into the workspace instead of copying to it.
+
+.PARAMETER Root
+    Workspace root containing the DiGi.* repositories. Defaults to the parent of DiGi.Maintenance.
+
+.EXAMPLE
+    PowerShell -NoProfile -ExecutionPolicy Bypass -File ".\CopyUserFiles.ps1"
+
+.EXAMPLE
+    PowerShell -NoProfile -ExecutionPolicy Bypass -File ".\CopyUserFiles.ps1" -Destination "D:\backup"
+
+.EXAMPLE
+    PowerShell -NoProfile -ExecutionPolicy Bypass -File ".\CopyUserFiles.ps1" -Reverse -Destination "D:\backup"
 #>
 param (
     [string]$Destination = "",
+
+    [string]$Root = "",
 
     [Alias("Restore")]
     [switch]$Reverse
 )
 
-# Dynamic base directory relative to this script (workspace root)
-$baseDir = (Resolve-Path "$PSScriptRoot\..\..").Path
+$ErrorActionPreference = "Stop"
 
-# Read and parse USER_FILES_BACKUP_DIRECTORY from config file if available
+if ([string]::IsNullOrWhiteSpace($Root)) {
+    $Root = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
+}
+if (-not (Test-Path -LiteralPath $Root)) {
+    Write-Host "Workspace root does not exist: $Root" -ForegroundColor Red
+    exit 2
+}
+$Root = (Resolve-Path -LiteralPath $Root).Path
+
+# Destination: the -Destination parameter, otherwise USER_FILES_BACKUP_DIRECTORY from the conf.
 $confPath = Join-Path $PSScriptRoot "..\user files\Directories.conf"
-$targetDir = ""
-
-if (-not (Test-Path $confPath)) {
-    Write-Error "Configuration file was not found at: '$confPath'"
-    Write-Error "To enable user files copy, copy 'Directories.conf' from 'files' directory to 'user files' directory and set USER_FILES_BACKUP_DIRECTORY."
+if ([string]::IsNullOrWhiteSpace($Destination) -and (Test-Path -LiteralPath $confPath)) {
+    foreach ($line in Get-Content -LiteralPath $confPath) {
+        $line = $line.Trim()
+        if ($line.StartsWith("#") -or $line -eq "") { continue }
+        $index = $line.IndexOf("=")
+        if ($index -le 0) { continue }
+        $key = $line.Substring(0, $index).Trim()
+        $value = $line.Substring($index + 1).Trim()
+        if ($value.StartsWith('"') -and $value.EndsWith('"') -and $value.Length -ge 2) {
+            $value = $value.Substring(1, $value.Length - 2)
+        }
+        if ($key -eq "USER_FILES_BACKUP_DIRECTORY" -and $value.Length -gt 0) {
+            $Destination = $value
+        }
+    }
+}
+if ([string]::IsNullOrWhiteSpace($Destination)) {
+    Write-Host "USER_FILES_BACKUP_DIRECTORY is not set in '$confPath' and -Destination was not provided." -ForegroundColor Red
+    Write-Host "Copy 'Directories.conf' from DiGi.Maintenance\files to DiGi.Maintenance\user files and set USER_FILES_BACKUP_DIRECTORY, or pass -Destination." -ForegroundColor Yellow
     exit 1
 }
+# A relative destination resolves against the current directory; report and use the full path.
+$Destination = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination)
 
-foreach ($line in Get-Content $confPath) {
-    $line = $line.Trim()
-    if ($line.StartsWith("#") -or $line -eq "") { continue }
-    $index = $line.IndexOf("=")
-    if ($index -ge 0) {
-        $key = $line.Substring(0, $index).Trim()
-        $val = $line.Substring($index + 1).Trim()
-        if ($val.StartsWith('"') -and $val.EndsWith('"')) {
-            $val = $val.Substring(1, $val.Length - 2)
+$repositories = @(Get-ChildItem -LiteralPath $Root -Directory -Filter "DiGi.*" | Sort-Object Name)
+if ($repositories.Count -eq 0) {
+    Write-Host "No DiGi.* repositories found under: $Root" -ForegroundColor Red
+    exit 2
+}
+
+Write-Host "==================================================" -ForegroundColor Cyan
+if ($Reverse) {
+    Write-Host "Restoring 'user files' from: $Destination" -ForegroundColor Cyan
+}
+else {
+    Write-Host "Copying 'user files' to:     $Destination" -ForegroundColor Cyan
+}
+Write-Host "Workspace root:              $Root" -ForegroundColor Cyan
+Write-Host "==================================================" -ForegroundColor Cyan
+
+$processed = 0
+$skipped = 0
+$failed = 0
+
+foreach ($repo in $repositories) {
+    $repoName = $repo.Name
+    if ($Reverse) {
+        $source = Join-Path $Destination (Join-Path $repoName "user files")
+        $target = Join-Path $repo.FullName "user files"
+    }
+    else {
+        $source = Join-Path $repo.FullName "user files"
+        $target = Join-Path $Destination (Join-Path $repoName "user files")
+    }
+
+    if (-not (Test-Path -LiteralPath $source)) {
+        $skipped++
+        continue
+    }
+
+    Write-Host "$repoName" -ForegroundColor White
+    Write-Host "   $source" -ForegroundColor Gray
+    Write-Host "   $target" -ForegroundColor Gray
+
+    try {
+        if (-not (Test-Path -LiteralPath $target)) {
+            New-Item -ItemType Directory -Path $target -Force | Out-Null
         }
-        if ($key -eq "USER_FILES_BACKUP_DIRECTORY") {
-            $targetDir = $val
+
+        $count = 0
+        foreach ($item in (Get-ChildItem -LiteralPath $source -Force | Where-Object { $_.Name -ne "reports" })) {
+            Copy-Item -LiteralPath $item.FullName -Destination $target -Recurse -Force -ErrorAction Stop
+            $count++
+        }
+
+        if ($count -eq 0) {
+            Write-Host "   (no items - 'user files' is empty or contains only 'reports')" -ForegroundColor Yellow
+        }
+        $processed++
+    }
+    catch {
+        $failed++
+        Write-Host "   FAILED: $($_.Exception.Message)" -ForegroundColor Red
+    }
+}
+
+# Reverse only: report destination folders that belong to no repository in the workspace (for example bodyplan).
+$unknown = @()
+if ($Reverse -and (Test-Path -LiteralPath $Destination)) {
+    $repoNames = @{}
+    foreach ($repo in $repositories) { $repoNames[$repo.Name] = $true }
+    foreach ($folder in (Get-ChildItem -LiteralPath $Destination -Directory)) {
+        if (-not $repoNames.ContainsKey($folder.Name) -and (Test-Path -LiteralPath (Join-Path $folder.FullName "user files"))) {
+            $unknown += $folder.Name
         }
     }
 }
 
-# Parameter takes precedence over config file
-if (-not [string]::IsNullOrWhiteSpace($Destination)) {
-    $targetDir = $Destination
+Write-Host "--------------------------------------------------" -ForegroundColor Gray
+Write-Host "Processed: $processed, skipped: $skipped, failed: $failed" -ForegroundColor Cyan
+foreach ($name in $unknown) {
+    Write-Host "'$name' has 'user files' in the destination but is not a repository under '$Root' - restore it manually." -ForegroundColor Yellow
 }
 
-if ([string]::IsNullOrWhiteSpace($targetDir)) {
-    Write-Error "USER_FILES_BACKUP_DIRECTORY is not set or empty in '$confPath' and no -Destination parameter was provided."
+if ($failed -gt 0) {
+    Write-Host "FAILED: $failed copy operation(s) failed." -ForegroundColor Red
+    exit 1
+}
+if ($processed -eq 0) {
+    if ($Reverse) {
+        Write-Host "Nothing was restored: no '<repository>\user files' folder was found in '$Destination'." -ForegroundColor Red
+    }
+    else {
+        Write-Host "Nothing was copied: no repository under '$Root' has a 'user files' folder." -ForegroundColor Red
+    }
     exit 1
 }
 
 if ($Reverse) {
-    Write-Host "==================================================" -ForegroundColor Cyan
-    Write-Host "Restoring 'user files' directories from backup to workspace" -ForegroundColor Cyan
-    Write-Host "Backup Directory: $targetDir" -ForegroundColor Yellow
-    Write-Host "Workspace Root:   $baseDir" -ForegroundColor Yellow
-    Write-Host "==================================================" -ForegroundColor Cyan
-
-    if (-not (Test-Path $targetDir)) {
-        Write-Error "Backup directory does not exist: '$targetDir'"
-        exit 1
-    }
-
-    $userFilesDirs = Get-ChildItem -Path $targetDir -Directory -Filter "user files" -Recurse
-
-    if ($null -eq $userFilesDirs -or $userFilesDirs.Count -eq 0) {
-        Write-Host "No 'user files' directories found in backup directory." -ForegroundColor Yellow
-        exit
-    }
-
-    $copiedCount = 0
-
-    foreach ($userDir in $userFilesDirs) {
-        $srcPath = $userDir.FullName
-        $relPath = $srcPath.Substring($targetDir.Length).TrimStart('\', '/')
-        $destPath = Join-Path $baseDir $relPath
-
-        Write-Host "Restoring: $srcPath" -ForegroundColor White
-        Write-Host "       --> $destPath" -ForegroundColor Gray
-
-        try {
-            if (-not (Test-Path $destPath)) {
-                New-Item -ItemType Directory -Path $destPath -Force | Out-Null
-            }
-
-            $items = Get-ChildItem -Path $srcPath | Where-Object { $_.Name -ne "reports" }
-            if ($items.Count -gt 0) {
-                foreach ($item in $items) {
-                    Copy-Item -Path $item.FullName -Destination $destPath -Recurse -Force -ErrorAction Stop
-                }
-                Write-Host "[SUCCESS] Restored $($items.Count) item(s) (excluding 'reports') to $destPath" -ForegroundColor Green
-            } else {
-                Write-Host "[SUCCESS] Destination directory created (backup 'user files' is empty or only contains excluded items)" -ForegroundColor Yellow
-            }
-            $copiedCount++
-        } catch {
-            Write-Error "Failed to restore '$srcPath' to '$destPath': $_"
-        }
-
-        Write-Host "--------------------------------------------------" -ForegroundColor Gray
-    }
-
-    Write-Host "Completed! Successfully restored $copiedCount 'user files' directory/directories." -ForegroundColor Green
-} else {
-    Write-Host "==================================================" -ForegroundColor Cyan
-    Write-Host "Copying 'user files' directories across DiGi solutions" -ForegroundColor Cyan
-    Write-Host "Target Directory: $targetDir" -ForegroundColor Yellow
-    Write-Host "==================================================" -ForegroundColor Cyan
-
-    if (-not (Test-Path $targetDir)) {
-        Write-Host "Destination directory does not exist. Creating: $targetDir" -ForegroundColor Yellow
-        New-Item -ItemType Directory -Path $targetDir -Force | Out-Null
-    }
-
-    # Find all "user files" directories in DiGi repos/solutions
-    $userFilesDirs = Get-ChildItem -Path $baseDir -Directory -Filter "user files" -Recurse | Where-Object {
-        # Exclude target directory itself if inside baseDir to avoid infinite loop
-        -not $_.FullName.StartsWith($targetDir, [System.StringComparison]::OrdinalIgnoreCase)
-    }
-
-    if ($null -eq $userFilesDirs -or $userFilesDirs.Count -eq 0) {
-        Write-Host "No 'user files' directories found." -ForegroundColor Yellow
-        exit
-    }
-
-    $copiedCount = 0
-
-    foreach ($userDir in $userFilesDirs) {
-        $srcPath = $userDir.FullName
-        if ($srcPath.StartsWith($baseDir, [System.StringComparison]::OrdinalIgnoreCase)) {
-            $relPath = $srcPath.Substring($baseDir.Length).TrimStart('\', '/')
-        } else {
-            $relPath = Split-Path -Path $srcPath -Leaf
-        }
-        $destPath = Join-Path $targetDir $relPath
-
-        Write-Host "Processing: $srcPath" -ForegroundColor White
-        Write-Host "        --> $destPath" -ForegroundColor Gray
-
-        try {
-            if (-not (Test-Path $destPath)) {
-                New-Item -ItemType Directory -Path $destPath -Force | Out-Null
-            }
-
-            $items = Get-ChildItem -Path $srcPath | Where-Object { $_.Name -ne "reports" }
-            if ($items.Count -gt 0) {
-                foreach ($item in $items) {
-                    Copy-Item -Path $item.FullName -Destination $destPath -Recurse -Force -ErrorAction Stop
-                }
-                Write-Host "[SUCCESS] Copied $($items.Count) item(s) (excluding 'reports') to $destPath" -ForegroundColor Green
-            } else {
-                Write-Host "[SUCCESS] Target directory created (source 'user files' is empty or only contains excluded items)" -ForegroundColor Yellow
-            }
-            $copiedCount++
-        } catch {
-            Write-Error "Failed to copy '$srcPath' to '$destPath': $_"
-        }
-
-        Write-Host "--------------------------------------------------" -ForegroundColor Gray
-    }
-
-    Write-Host "Completed! Successfully processed $copiedCount 'user files' directory/directories." -ForegroundColor Green
+    Write-Host "Completed: restored $processed 'user files' folder(s) from '$Destination'." -ForegroundColor Green
 }
+else {
+    Write-Host "Completed: copied $processed 'user files' folder(s) to '$Destination'." -ForegroundColor Green
+}
+exit 0
