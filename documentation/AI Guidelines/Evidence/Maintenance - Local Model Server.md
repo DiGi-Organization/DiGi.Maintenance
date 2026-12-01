@@ -73,6 +73,39 @@ tokens)`, so earlier reasoning is re-sent with the history.
 Requests carried only `model`, `messages`, `tools`, `stream`, `stream_options`, with no `max_tokens`, and llama.cpp
 defaults to `n_predict = -1`. In the controlled test, 1,411 of 1,753 completion tokens (~80%) were reasoning.
 
+## §3 RC7 — thinking consumes the whole output budget (2026-12-01)
+Found after the fixes for RC1–RC6. The context was not the problem: the prompts were only ~8–10k tokens. A code review
+sent with a rising output limit returned no answer each time:
+
+```text
+chat -MaxTokens  3000   prompt= 8,124  completion= 3,000  reasoning= 2,908  finish=length
+chat -MaxTokens  6000   prompt=10,216  completion= 6,000  reasoning= 5,949  finish=length
+chat -MaxTokens 16000   prompt=10,214  completion=16,000  reasoning=15,819  finish=length   (127 s)
+```
+
+`/no_think`, `chat_template_kwargs.enable_thinking=false` and `reasoning: {effort}` were ignored. The same ~10.4k-token
+review of one C# source file, per setting:
+
+| Setting | max_tokens | Completion | Reasoning | Finish | Wall | Answer |
+|---|---:|---:|---:|---|---:|---|
+| No budget | 16,000 | 16,000 | 15,819 | length | 127 s | none |
+| `reasoning_effort: low` | 16,000 | 16,000 | 15,493 | length | 106 s | none |
+| `reasoning_effort: medium` | 16,000 | 16,000 | 15,740 | length | 105 s | none |
+| `reasoning_effort: none` | 6,000 | 6,000 | 0 | length | 43 s | thinking leaked into the answer, truncated (an earlier run answered in 2.1k tokens) |
+| **Budget 2,048** | 6,000 | 2,713 | 2,047 | **stop** | **22 s** | 8 concrete findings |
+| Budget 2,048, streaming + tools, no `max_tokens` (agent-style) | — | 2,074 | 1,958 | tool_calls | — | capped |
+| No budget + `chat` retry with a temporary budget of 2,000 | 6,000 | 2,606 | 1,974 | stop | 20 s | recovered |
+
+The budget took effect on the next request without a model reload. These measurements come from the helper script
+`Scripts/LocalModelServer.ps1` was ported from.
+
+Retired from the guideline's §5 example, because 1,500 output tokens are fewer than the 2,048 thinking budget and can
+leave no answer:
+
+```powershell
+pwsh -NoProfile -File .\LocalModelServer.ps1 chat -Prompt "Summarise as Markdown" -Path .\Foo.cs -MaxTokens 1500 -Out "$env:TEMP\s.md"
+```
+
 ## §2.4 RC6 — VRAM and the KV cache
 With f16 KV, `lms load --estimate-only` gave 28.94 GiB at 90,112 and 33.79 GiB at 131,072. 90k was the largest
 context that fitted next to ~3 GiB of desktop use, which is where 90,112 came from. At ~90k the server logged

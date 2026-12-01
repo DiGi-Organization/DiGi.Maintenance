@@ -8,6 +8,8 @@ Root-cause analysis and measurements behind these rules:
 > **Keep the client's limits under the server's:** `client max prompt + client max output ≤ server context per slot`.
 > **Use one slot (`--parallel 1`)**, because slots share one KV pool. **Preflight before delegating.** If either rule is
 > broken, sessions fail with `Context size has been exceeded`, including the compaction call meant to rescue them.
+> **Keep the server-side thinking budget on** (2,048 tokens per response): without it, a review can end with an empty
+> answer and `finish=length`, and a larger max output only buys more thinking.
 
 ## Checklist
 Read this first; open a section only when its line applies to the task.
@@ -17,6 +19,7 @@ Read this first; open a section only when its line applies to the task.
 - Is client max prompt + max output ≤ the loaded context, set explicitly in the client? (§3)
 - Does each child search before reading, cap tool output, finish in ≤ 20 turns and hand off ≤ 300 words? (§4)
 - Was a context error split rather than retried? (§4)
+- Is the thinking budget set, and was an empty `finish=length` answer fixed by the budget, not by a larger max output? (§3)
 - Endpoint from `user files/LocalModelServer.conf` (no address in a repository), no secrets or third-party files sent to a non-loopback base, no `sessions`/`logs` output pasted into public issues? (§6)
 
 ## 1. When to delegate locally
@@ -51,9 +54,14 @@ chars/token ratio is unsafe. Qwen splits digits into one token each, so number-h
 | Thorough | "Explain reasoning step by step, then give the final code." | 3–8k |
 | Report-back | "Finish with a handoff block ≤ 300 words: what changed, files, open issues." | ≤ 500 |
 
+A preset limits the **answer** only. It does not limit thinking, and neither does `/no_think`. The server-side budget
+caps thinking (§3), so add ~2,048 tokens to the typical output when you choose `-MaxTokens` (≥ 4,096 for a Concise
+review). For a hard task that needs deeper thinking, raise the budget for that task (`LocalModelServer.ps1 reasoning
+6144`), then set it back to 2,048.
+
 ## 2. Server setup (LM Studio)
-1. **Per-model defaults carry the load settings.** Use `%USERPROFILE%\.lmstudio\.internal\user-concrete-model-default-config\<publisher>\<model>.json`
-   (UI: My Models → model → ⚙ → Load). LM Studio reads it without a restart, and JIT loads use it too. `lms load` has
+1. **Per-model defaults carry the load settings and the thinking budget.** Use `%USERPROFILE%\.lmstudio\.internal\user-concrete-model-default-config\<publisher>\<model>.json`
+   (UI: My Models → model → ⚙ → Load, and the Inference tab). LM Studio reads it without a restart, and JIT loads use it too. `lms load` has
    **no flags** for Flash Attention or K/V quantization, so they only come from this file. `profile apply` rewrites
    it (backing it up to `%USERPROFILE%\.lmstudio\.internal\lmserver-backups\`) and reloads.
 
@@ -65,15 +73,20 @@ chars/token ratio is unsafe. Qwen splits digits into one token each, so number-h
    | Flash Attention | `llm.load.llama.flashAttention` | true | needed for V-cache quantization on CUDA |
    | K / V cache | `llm.load.llama.kCacheQuantizationType` / `vCacheQuantizationType` | `{ "checked": true, "value": "q8_0" }` | ~½ KV memory, negligible coding-quality loss |
    | Max Concurrent Predictions | `llm.load.numParallelSessions` | 1 | see 3. |
-2. **Profiles** (`LocalModelServer.ps1 profile list`). Every profile uses full offload:
+   | Reasoning budget | `llm.prediction.reasoning.budgetTokens` | `{ "checked": true, "value": 2048 }` | caps thinking per response (§3) |
 
-   | Profile | Context | Parallel | KV | Use |
-   |---|---:|---:|---|---|
-   | `Agent131k` (default) | 131,072 | 1 | q8_0, unified | normal agent and child work |
-   | `Agent160k` | 163,840 | 1 | q8_0 | long sessions, large analysis |
-   | `Agent192k` | 196,608 | 1 | q8_0 | maximum practical; close other GPU apps |
-   | `Dual98k` | 98,304 **per slot** | 2 | q8_0, `useUnifiedKvCache=false` | two truly parallel children; client max prompt ≤ 86,016 |
-   | `Legacy90k` | 90,112 shared | 4 | f16, unified | the LM Studio default layout that fails; rollback/repro only |
+   The `llm.load.*` keys go in `load.fields` and need a reload. The reasoning budget is an **inference** setting: it
+   goes in `operation.fields`, applies to the **next request without a reload**, and applies to every client.
+2. **Profiles** (`LocalModelServer.ps1 profile list`). Every profile uses full offload, and `profile apply` also writes
+   its thinking budget:
+
+   | Profile | Context | Parallel | KV | Thinking budget | Use |
+   |---|---:|---:|---|---:|---|
+   | `Agent131k` (default) | 131,072 | 1 | q8_0, unified | 2,048 | normal agent and child work |
+   | `Agent160k` | 163,840 | 1 | q8_0 | 2,048 | long sessions, large analysis |
+   | `Agent192k` | 196,608 | 1 | q8_0 | 2,048 | maximum practical; close other GPU apps |
+   | `Dual98k` | 98,304 **per slot** | 2 | q8_0, `useUnifiedKvCache=false` | 2,048 | two truly parallel children; client max prompt ≤ 86,016 |
+   | `Legacy90k` | 90,112 shared | 4 | f16, unified | unlimited | the LM Studio default layout that fails; rollback/repro only |
 
    With `useUnifiedKvCache=false`, `-c` is the **per-slot** size. The log confirms it:
    `n_slots = 2, n_ctx_slot = 98304, kv_unified = 'false'`.
@@ -112,6 +125,22 @@ Server context per slot                      131,072
 **Always bound output.** Without `max_tokens`, llama.cpp generates until the window is full (`n_predict = -1`). In
 measurements, ~80% of completion tokens were reasoning, and earlier `reasoning_content` is re-sent with the history.
 
+**A bounded output does not bound thinking.** On review- and analysis-style prompts, `qwen3.8` thinks until the output
+runs out: the answer is empty, `finish=length`, and reasoning ≈ max output, on a ~10k-token prompt. It looks like
+context exhaustion but is not, and a larger max output only buys more thinking. Per-request switches measured on
+`qwen3.8` with this server (re-measure for another model or runtime):
+
+| Switch | Result |
+|---|---|
+| `/no_think` in the prompt | ignored |
+| `chat_template_kwargs.enable_thinking=false`, `reasoning: {effort}` | ignored |
+| `reasoning_effort: "low"` / `"medium"` | ignored: no answer |
+| `reasoning_effort: "none"` | thinking off, but the model then reasons **inside the answer** and can still hit the cap |
+| **Per-model reasoning budget** (§2) | works: thinking stops at the budget, then a clean answer (`finish=stop`) |
+
+The budget needs no client support: it also covers clients that send no `max_tokens` and streaming tool-call requests,
+and it caps the `reasoning_content` re-sent each turn at ~2k tokens.
+
 **Reduce fixed overhead.** Tool schemas cost ~29k tokens per request with 59 tools. Give local coding children an agent
 definition that exposes only `view`/`edit`/`create`/`grep`/`glob`/shell, which brings it down to ~5–8k (~20k freed).
 
@@ -128,7 +157,9 @@ definition that exposes only `view`/`edit`/`create`/`grep`/`glob`/shell, which b
 8. **Fail fast:** after one context error, **split the task**. A retry sends the same size again.
 9. **Chunking:** use map → reduce (≤ 5 files per child, the parent merges), plan → execute (executors read only the plan
    and their slice), bisect (search child → read child → fix child), or section-wise docs.
-10. **Reset at ~70% of the budget (or ~20 turns)** with this handoff:
+10. **Keep the thinking budget on** (`preflight` warns without it). An empty answer with `finish=length` is fixed by the
+    budget, never by a larger max output (§3).
+11. **Reset at ~70% of the budget (or ~20 turns)** with this handoff:
 
 ```markdown
 ## Handoff
@@ -149,14 +180,21 @@ or request failed, 2 usage error.
 ```powershell
 pwsh -NoProfile -File .\LocalModelServer.ps1 preflight                    # before delegating to local children
 pwsh -NoProfile -File .\LocalModelServer.ps1 tokens "..\..\DiGi.Core\DiGi.Core\Query\*.cs"   # does this slice fit one child?
-pwsh -NoProfile -File .\LocalModelServer.ps1 chat -Prompt "Summarise as Markdown" -Path .\Foo.cs -MaxTokens 1500 -Out "$env:TEMP\s.md"
+pwsh -NoProfile -File .\LocalModelServer.ps1 chat -Prompt "Summarise as Markdown" -Path .\Foo.cs -MaxTokens 4096 -Out "$env:TEMP\s.md"   # ~2k thinking + answer
+pwsh -NoProfile -File .\LocalModelServer.ps1 reasoning show               # <tokens> | off sets the thinking budget, no reload
 pwsh -NoProfile -File .\LocalModelServer.ps1 sessions -Errors -Last 3     # after a child fails: what happened?
 pwsh -NoProfile -File .\LocalModelServer.ps1 logs -Errors -Since (Get-Date).AddMinutes(-30)
 ```
 
 - `preflight [-Fix]` checks the server, the model being loaded, context ≥ client prompt + output, the KV pool
-  (FAIL on > 1 slot with unified KV), VRAM headroom, other loaded models, and the last session's client limit against
-  the server. `-Fix` applies `Agent131k`.
+  (FAIL on > 1 slot with unified KV), VRAM headroom, other loaded models, the thinking budget (WARN if unlimited or
+  above half the output reserve), and the last session's client limit against the server. `-Fix` applies `Agent131k`.
+- `reasoning show | <tokens> | off` reads or sets the thinking budget (backup first, `-WhatIf` supported).
+- If thinking uses all of `-MaxTokens` with no answer, `chat` **retries once** with a temporary lower budget, then
+  restores the file. The budget is shared by every client, so the temporary value also hits requests running at that
+  moment. `-Reasoning none` sends `reasoning_effort: "none"` instead (§3 shows its cost).
+- **The budget is a file on the machine running the script.** With a non-loopback `LMS_BASE`, `chat` does not retry,
+  `preflight` only warns, and `reasoning` must run on the server machine.
 - `profile apply <Name>` interrupts every running request (~8 s reload). Apply only when no session uses the model.
   It supports `-WhatIf`.
 - `e2e [-ReferencePath files]` sends an agent-sized request (~42k tokens, 6 tool schemas, Markdown output validated)
@@ -186,6 +224,7 @@ pwsh -NoProfile -File .\LocalModelServer.ps1 logs -Errors -Since (Get-Date).AddM
 | The model was replaced by another | JIT request for another model with "unload previous" on | one model per burst |
 | Very slow first token on every turn | `prompt state size ... exceeds cache size limit` | shorter contexts, fewer tools, earlier child reset |
 | Out-of-memory on load, or the system stutters | `status`: VramFreeMiB | smaller profile, close GPU-heavy apps, keep q8_0 |
-| Output never ends or is mostly reasoning | the client sends no `max_tokens` | set the client's max output, use a concise preset |
+| Output never ends or is mostly reasoning | the client sends no `max_tokens`, no thinking budget | `reasoning 2048`, set the client's max output, use a concise preset |
+| Empty answer, `finish=length`, reasoning ≈ max output | `reasoning show` | `reasoning 2048` (no reload); do not raise max output (§3) |
 | Compaction itself fails | compaction input ≥ server context | fix the client limit (§3) |
 | Rollback | `profile apply Legacy90k` (backs up the JSON first) | `profile apply Agent131k` restores |

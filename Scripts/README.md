@@ -76,7 +76,7 @@ PowerShell -NoProfile -ExecutionPolicy Bypass -File ".\CheckGuidelineLossless.ps
 ```
 
 ### Local Model Server (LM Studio)
-PowerShell 7 CLI for the local LM Studio server used by agent and sub-agent sessions (`Maintenance - Local Model Server.md`). Exit codes: 0 OK, 1 a check or request failed, 2 usage error. `profile apply` and `preflight -Fix` rewrite the model's per-model defaults (backup first) and reload it, which interrupts running requests. `chat`, `tokens -Exact` and `e2e` send file contents to `LMS_BASE`.
+PowerShell 7 CLI for the local LM Studio server used by agent and sub-agent sessions (`Maintenance - Local Model Server.md`). Exit codes: 0 OK, 1 a check or request failed, 2 usage error. `profile apply` and `preflight -Fix` rewrite the model's per-model defaults (backup first) and reload it, which interrupts running requests. `reasoning <tokens>|off` rewrites the same file without a reload (backup first), and `chat` changes it temporarily when thinking leaves no answer (loopback base only). `chat`, `tokens -Exact` and `e2e` send file contents to `LMS_BASE`.
 ```powershell
 pwsh -NoProfile -File ".\LocalModelServer.ps1" help
 pwsh -NoProfile -File ".\LocalModelServer.ps1" status                     # model, context, slots/KV, VRAM, budgets
@@ -84,7 +84,8 @@ pwsh -NoProfile -File ".\LocalModelServer.ps1" preflight                  # gate
 pwsh -NoProfile -File ".\LocalModelServer.ps1" profile list               # show | apply <Name> [-WhatIf]
 pwsh -NoProfile -File ".\LocalModelServer.ps1" logs -Errors -Since (Get-Date).AddHours(-1)
 pwsh -NoProfile -File ".\LocalModelServer.ps1" tokens "..\documentation\AI Guidelines\*.md"   # -Exact asks the server
-pwsh -NoProfile -File ".\LocalModelServer.ps1" chat -Prompt "Summarise" -Path ".\GetApi.ps1" -MaxTokens 1024
+pwsh -NoProfile -File ".\LocalModelServer.ps1" reasoning show             # thinking budget per response; <tokens> | off [-WhatIf]
+pwsh -NoProfile -File ".\LocalModelServer.ps1" chat -Prompt "Summarise" -Path ".\GetApi.ps1" -MaxTokens 4096   # -Reasoning budget|none
 pwsh -NoProfile -File ".\LocalModelServer.ps1" e2e                        # -ReferencePath <docs> to test with another corpus
 pwsh -NoProfile -File ".\LocalModelServer.ps1" sessions -Last 5 -Errors
 pwsh -NoProfile -File ".\LocalModelServer.ps1" mdcheck "..\documentation\AI Guidelines\Maintenance - Local Model Server.md"

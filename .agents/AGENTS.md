@@ -60,6 +60,6 @@ A skill opens with its **Checklist**; the full sections are in `guideline.md` be
 
 ### Maintenance
 - **maintenance-scripts:** Use when running or writing DiGi.Maintenance scripts or making scripted edits - context scripts first, conf keys, *AllRepos sweeps and the -NoCommit trap, BuildAll order, deploy, editing bytes not lines, line endings.
-- **maintenance-local-model-server:** Use when delegating work to a local LM Studio model or sizing a sub-agent task - client limit under server context, one slot (shared KV pool), per-model defaults, task budgets, LocalModelServer.ps1 preflight, no endpoints or prompts published.
+- **maintenance-local-model-server:** Use when delegating work to a local LM Studio model or sizing a sub-agent task - client limit under server context, one slot (shared KV pool), per-model defaults, server-side thinking budget, task budgets, LocalModelServer.ps1 preflight, no endpoints or prompts published.
 - **maintenance-ai-guidelines-propagation:** Use when adding, splitting, renaming or removing an AI Guideline or regenerating .agents/skills - the Guidelines.json manifest, checklist-first layout with Evidence files, stable section anchors, UpdateAgents.ps1.
 <!-- guidelines:end -->

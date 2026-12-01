@@ -11,14 +11,20 @@
       profile     list | show | apply <Name>   Named load profiles (writes per-model defaults, reloads, verifies).
       logs        Shared read of the (locked) LM Studio server log: context errors, timings, slot config.
       tokens      Estimate tokens for files/globs (content-aware heuristic, ~+/-10%); -Exact asks the server.
+      reasoning   show | <tokens> | off   Server-side thinking budget per response (no reload needed).
       chat        One request with optional file context; prints answer, token usage and speed.
       e2e         End-to-end test: preflight, agent-sized request (Markdown output), 2 concurrent child requests.
       sessions    Token accounting / compactions / errors from Copilot-style session events (read-only).
       mdcheck     Validate Markdown files (one H1, balanced fences, table columns, internal anchors).
 
     Exit codes: 0 = OK, 1 = a check/request failed, 2 = usage error.
-    Read-only except `profile apply` (and `preflight -Fix`), which edits the LM Studio per-model defaults
-    (a timestamped backup is written first) and reloads the model - this interrupts running local sessions.
+    Read-only except three writers of the LM Studio per-model defaults:
+      - `profile apply` (and `preflight -Fix`) writes a timestamped backup and reloads the model - this interrupts
+        running local sessions.
+      - `reasoning <tokens>|off` writes a timestamped backup. No reload.
+      - `chat`, when thinking leaves no answer on a loopback base, sets a temporary thinking budget, retries once and
+        restores the file.
+    The per-model defaults are a file on THIS machine: with a non-loopback LMS_BASE they do not describe the server.
 
     Settings: a parameter wins over an environment variable, which wins over `user files\LocalModelServer.conf`
     (template: `files\LocalModelServer.conf`), which wins over the built-in default. Keys: LMS_BASE, LMS_MODEL,
@@ -31,7 +37,8 @@
     pwsh -NoProfile -File .\LocalModelServer.ps1 profile apply Agent160k -WhatIf
     pwsh -NoProfile -File .\LocalModelServer.ps1 logs -Errors -Since (Get-Date).AddHours(-2)
     pwsh -NoProfile -File .\LocalModelServer.ps1 tokens "..\documentation\AI Guidelines\*.md"
-    pwsh -NoProfile -File .\LocalModelServer.ps1 chat -Prompt "Summarise this class" -Path .\Foo.cs -MaxTokens 1024
+    pwsh -NoProfile -File .\LocalModelServer.ps1 chat -Prompt "Summarise this class" -Path .\Foo.cs -MaxTokens 4096
+    pwsh -NoProfile -File .\LocalModelServer.ps1 reasoning 6144
     pwsh -NoProfile -File .\LocalModelServer.ps1 e2e -ReferencePath "..\documentation\AI Guidelines"
     pwsh -NoProfile -File .\LocalModelServer.ps1 sessions -Last 5 -Errors
 #>
@@ -67,6 +74,8 @@ param(
     [string]$Prompt,
     [string]$System = 'You are a concise senior software engineer.',
     [int]$MaxTokens = 4096,
+    # budget | none - validated in Invoke-Chat so a bad value exits 2.
+    [string]$Reasoning = 'budget',
     [double]$Temperature = 0.2,
     [string]$Out,
     [switch]$ShowReasoning,
@@ -128,19 +137,22 @@ $ReContextError = 'exceeds the available context|Context size has been exceeded|
 $ReLogError = "$ReContextError|out of memory|failed to allocate|error loading model|CUDA error"
 
 # Named load profiles. $null = key removed from the per-model defaults (LM Studio default applies).
+# Reasoning = server-side thinking budget per response (llm.prediction.reasoning.budgetTokens); $null = unlimited.
 $Profiles = [ordered]@{
-    Agent131k = @{ Ctx = 131072; Parallel = 1; Unified = $null; Kv = 'q8_0'; Fa = $true
+    Agent131k = @{ Ctx = 131072; Parallel = 1; Unified = $null; Kv = 'q8_0'; Fa = $true; Reasoning = 2048
         Note = 'Default. 1 slot, full speed per request.' }
-    Agent160k = @{ Ctx = 163840; Parallel = 1; Unified = $null; Kv = 'q8_0'; Fa = $true
+    Agent160k = @{ Ctx = 163840; Parallel = 1; Unified = $null; Kv = 'q8_0'; Fa = $true; Reasoning = 2048
         Note = 'Long sessions / large analysis. Needs more VRAM headroom.' }
-    Agent192k = @{ Ctx = 196608; Parallel = 1; Unified = $null; Kv = 'q8_0'; Fa = $true
+    Agent192k = @{ Ctx = 196608; Parallel = 1; Unified = $null; Kv = 'q8_0'; Fa = $true; Reasoning = 2048
         Note = 'Max practical; close other GPU apps first.' }
-    Dual98k   = @{ Ctx = 98304; Parallel = 2; Unified = $false; Kv = 'q8_0'; Fa = $true
+    Dual98k   = @{ Ctx = 98304; Parallel = 2; Unified = $false; Kv = 'q8_0'; Fa = $true; Reasoning = 2048
         Note = '2 truly parallel children, each a full 98k slot. Set client max prompt <= 86016.' }
-    Legacy90k = @{ Ctx = 90112; Parallel = 4; Unified = $null; Kv = $null; Fa = $null
-        Note = 'LM Studio defaults: 4 slots share one 90k pool, f16 KV - the failing layout. Rollback/repro only.' }
+    Legacy90k = @{ Ctx = 90112; Parallel = 4; Unified = $null; Kv = $null; Fa = $null; Reasoning = $null
+        Note = 'LM Studio defaults: 4 slots share one 90k pool, f16 KV, unlimited thinking - the failing layout. Rollback/repro only.' }
 }
 $DefaultProfile = 'Agent131k'
+$DefaultReasoningBudget = 2048
+$ReasoningKey = 'llm.prediction.reasoning.budgetTokens'
 
 #region helpers ---------------------------------------------------------------------------------------
 
@@ -153,10 +165,14 @@ function Exit-Usage([string]$Message) {
     exit 2
 }
 
+function Test-LoopbackBase {
+    $hostName = try { ([Uri]$Base).Host } catch { '' }
+    $hostName -in 'localhost', '127.0.0.1', '::1', '[::1]'
+}
+
 # File contents sent to a non-loopback base leave this machine (and may land in that server's logs).
 function Write-RemoteWarning {
-    $hostName = try { ([Uri]$Base).Host } catch { '' }
-    if ($hostName -notin 'localhost', '127.0.0.1', '::1', '[::1]') {
+    if (-not (Test-LoopbackBase)) {
         Write-Host "WARNING: $Base is not loopback - file contents are sent over the network. Never send secrets or third-party confidential files." -ForegroundColor Yellow
     }
 }
@@ -225,12 +241,48 @@ function Get-ModelDefaults {
     $p = Get-ModelConfigPath
     if (-not (Test-Path $p)) { return @() }
     $doc = Get-Content $p -Raw | ConvertFrom-Json
-    foreach ($f in $doc.load.fields) {
+    foreach ($f in @(@($doc.load.fields) + @($doc.operation.fields) | Where-Object { $_ })) {
         $v = if ($f.value -is [pscustomobject] -and $null -ne $f.value.checked) {
             if ($f.value.checked) { $f.value.value } else { 'off' }
         } else { $f.value }
-        [pscustomobject]@{ Key = $f.key -replace '^llm\.load\.(llama\.)?', ''; Value = $v }
+        [pscustomobject]@{ Key = $f.key -replace '^llm\.(load|prediction)\.(llama\.)?', ''; Value = $v }
     }
+}
+
+# Server-side thinking budget (tokens) from the per-model defaults; $null = unlimited (not set or unchecked).
+function Get-ReasoningBudget {
+    $p = Get-ModelConfigPath
+    if (-not (Test-Path -LiteralPath $p)) { return $null }
+    $f = @((Get-Content -LiteralPath $p -Raw | ConvertFrom-Json).operation.fields) |
+        Where-Object { $_.key -eq $ReasoningKey } | Select-Object -First 1
+    if ($f -and $f.value.checked) { [int]$f.value.value }
+}
+
+function Format-Budget($Tokens) { if ($null -ne $Tokens) { "$Tokens" } else { 'unlimited' } }
+
+function Backup-ModelConfig {
+    $cfg = Get-ModelConfigPath
+    if (-not (Test-Path -LiteralPath $cfg)) { return }
+    New-Item -ItemType Directory -Force $BackupRoot | Out-Null
+    $bak = Join-Path $BackupRoot ("{0}.{1:yyyyMMdd-HHmmss-fff}.json" -f ($Model -replace '[\\/]', '_'), (Get-Date))
+    Copy-Item -LiteralPath $cfg $bak -Force
+    Write-Info "Backup: $bak"
+}
+
+# Writes only the operation (inference) section; LM Studio applies it to the next request without a reload.
+function Set-ReasoningBudget([Nullable[int]]$Tokens) {
+    $cfg = Get-ModelConfigPath
+    if (Test-Path -LiteralPath $cfg) { $doc = Get-Content -LiteralPath $cfg -Raw | ConvertFrom-Json -AsHashtable }
+    else {
+        New-Item -ItemType Directory -Force (Split-Path $cfg) | Out-Null
+        $doc = [ordered]@{ preset = ''; operation = @{ fields = @() }; load = @{ fields = @() } }
+    }
+    if (-not $doc.operation) { $doc.operation = @{ fields = @() } }
+    $fields = [Collections.Generic.List[object]]::new()
+    foreach ($f in @($doc.operation.fields)) { if ($f -and $f.key -ne $ReasoningKey) { $fields.Add($f) } }
+    if ($null -ne $Tokens) { $fields.Add([ordered]@{ key = $ReasoningKey; value = [ordered]@{ checked = $true; value = $Tokens } }) }
+    $doc.operation.fields = $fields.ToArray()
+    Set-Content -LiteralPath $cfg -Value ($doc | ConvertTo-Json -Depth 10) -Encoding utf8NoBOM
 }
 
 # Fitted against exact Qwen3 counts on repo .md/.cs/.ps1 files (within ~10%). Digits tokenize one by one, so
@@ -315,8 +367,10 @@ function Test-MarkdownText([string]$Text) {
 # Self-contained (no script-scope references) so it can run inside ForEach-Object -Parallel.
 function Invoke-LmChat {
     param([string]$BaseUrl, [string]$ModelId, [object[]]$Messages, [int]$MaxTokens = 4096,
-        [object[]]$ToolDefs, [double]$Temperature = 0.2, [string]$Label = 'chat', [int]$TimeoutSec = 1800)
+        [object[]]$ToolDefs, [double]$Temperature = 0.2, [string]$Label = 'chat', [int]$TimeoutSec = 1800,
+        [string]$ReasoningEffort)
     $body = [ordered]@{ model = $ModelId; messages = $Messages; max_tokens = $MaxTokens; temperature = $Temperature; stream = $false }
+    if ($ReasoningEffort) { $body.reasoning_effort = $ReasoningEffort }
     if ($ToolDefs) { $body.tools = $ToolDefs; $body.tool_choice = 'none' }
     $bytes = [Text.Encoding]::UTF8.GetBytes(($body | ConvertTo-Json -Depth 20 -Compress))
     $rec = [ordered]@{ label = $Label; http_status = $null; wall_s = $null; started = (Get-Date).ToString('HH:mm:ss') }
@@ -428,6 +482,7 @@ function Invoke-Status {
         VramFreeMiB       = $vram.FreeMiB
         SafePromptBudget  = if ($ctx) { $ctx - $OutputReserve }
         WorkingBudget     = if ($ctx) { $ctx - $OutputReserve - $Overhead }
+        ReasoningBudget   = (Format-Budget (Get-ReasoningBudget)) + $(if (-not (Test-LoopbackBase)) { ' (local file - may not describe the remote server)' })
         ClientLimitSeen   = $client.Summary.ClientLimit
         OtherLoadedModels = (($ps | Where-Object { $_.identifier -ne $Model -and $_.type -eq 'llm' }).identifier -join ', ')
         ModelDefaults     = ((Get-ModelDefaults | ForEach-Object { "$($_.Key)=$($_.Value)" }) -join '; ')
@@ -466,6 +521,12 @@ function Get-PreflightChecks([int]$Required) {
     if ($others) { Add-Check 'other-models' 'WARN' "also loaded: $($others.identifier -join ', ') (VRAM + JIT unload risk)" }
     else { Add-Check 'other-models' 'OK' 'none' }
 
+    $budget = Get-ReasoningBudget
+    if (-not (Test-LoopbackBase)) { Add-Check 'reasoning' 'WARN' "$Base is not loopback - check the thinking budget on the server machine ('reasoning show' there)" }
+    elseif ($null -eq $budget) { Add-Check 'reasoning' 'WARN' "thinking is unlimited - one answer can spend 15k+ tokens thinking; run: LocalModelServer.ps1 reasoning $DefaultReasoningBudget" }
+    elseif ($budget -gt $OutputReserve / 2) { Add-Check 'reasoning' 'WARN' "thinking budget $budget > half the output reserve $OutputReserve" }
+    else { Add-Check 'reasoning' 'OK' "thinking budget $budget tokens per response" }
+
     $client = (Get-SessionSummaries -Max 1 | Select-Object -First 1).Summary
     if (-not $client -or -not $client.ClientLimit) { Add-Check 'client-limit' 'OK' 'no recent session for this model' }
     elseif ($client.ClientLimit -gt $ctx) { Add-Check 'client-limit' 'FAIL' "client max prompt $($client.ClientLimit) > server context $ctx (session $($client.Id)) - set the provider model limits" }
@@ -499,11 +560,8 @@ function Invoke-ProfileApply([string]$Name) {
     $cfg = Get-ModelConfigPath
     if (-not $script:Cmdlet.ShouldProcess($Model, "apply profile $key (ctx=$($p.Ctx), parallel=$($p.Parallel)); rewrite $cfg and reload")) { return }
 
+    Backup-ModelConfig
     if (Test-Path $cfg) {
-        New-Item -ItemType Directory -Force $BackupRoot | Out-Null
-        $bak = Join-Path $BackupRoot ("{0}.{1:yyyyMMdd-HHmmss}.json" -f ($Model -replace '[\\/]', '_'), (Get-Date))
-        Copy-Item $cfg $bak -Force
-        Write-Info "Backup: $bak"
         $doc = Get-Content $cfg -Raw | ConvertFrom-Json -AsHashtable
     } else {
         New-Item -ItemType Directory -Force (Split-Path $cfg) | Out-Null
@@ -524,7 +582,8 @@ function Invoke-ProfileApply([string]$Name) {
     foreach ($k in $managed.Keys) { if ($null -ne $managed[$k]) { $fields.Add([ordered]@{ key = $k; value = $managed[$k] }) } }
     $doc.load.fields = $fields.ToArray()
     Set-Content -Path $cfg -Value ($doc | ConvertTo-Json -Depth 10) -Encoding utf8NoBOM
-    Write-Info "Wrote per-model defaults: $cfg"
+    Set-ReasoningBudget $p.Reasoning
+    Write-Info "Wrote per-model defaults: $cfg (reasoning budget: $(Format-Budget $p.Reasoning))"
 
     $before = Get-Date
     Write-Info "Reloading $Model (ctx=$($p.Ctx), parallel=$($p.Parallel)) ..." Yellow
@@ -564,7 +623,8 @@ function Invoke-Profile {
                 [pscustomobject][ordered]@{ Name = $k; Context = $p.Ctx; Parallel = $p.Parallel
                     UnifiedKv = if ($null -eq $p.Unified) { 'default' } else { $p.Unified }
                     KvCache = if ($p.Kv) { $p.Kv } else { 'f16' }
-                    FlashAttn = if ($null -eq $p.Fa) { 'default' } else { $p.Fa }; Note = $p.Note }
+                    FlashAttn = if ($null -eq $p.Fa) { 'default' } else { $p.Fa }
+                    Reasoning = Format-Budget $p.Reasoning; Note = $p.Note }
             }
             Write-Result $rows { $rows | Format-Table -AutoSize -Wrap | Out-String -Width 220 }
         }
@@ -584,6 +644,33 @@ function Invoke-Profile {
             if ($r) { Write-Result $r { $r | Format-List | Out-String } }
         }
         default { Exit-Usage 'profile list | show | apply <Name>' }
+    }
+}
+
+function Invoke-Reasoning {
+    $argument = if ($Target.Count) { $Target[0].ToLowerInvariant() } else { 'show' }
+    $old = Get-ReasoningBudget
+    $written = $false
+    if ($argument -ne 'show') {
+        $number = 0
+        if ($argument -in 'off', 'unlimited') { $new = $null }
+        elseif ([int]::TryParse($argument, [ref]$number) -and $number -gt 0) { $new = $number }
+        else { Exit-Usage 'reasoning show | <tokens> | off' }
+        if ($script:Cmdlet.ShouldProcess($Model, "set reasoning budget $(Format-Budget $new) in $(Get-ModelConfigPath)")) {
+            Backup-ModelConfig
+            Set-ReasoningBudget $new
+            $written = $true
+        }
+    }
+    $now = Get-ReasoningBudget
+    $o = [ordered]@{ Model = $Model; Previous = $old; ReasoningBudget = $now; ConfigFile = Get-ModelConfigPath }
+    if (-not (Test-LoopbackBase) -and -not $Json) {
+        Write-Host "WARNING: $Base is not loopback - this is the per-model defaults file of THIS machine, not the server's." -ForegroundColor Yellow
+    }
+    Write-Result $o {
+        $suffix = if ($written) { " (was $(Format-Budget $old); applies to the next request, no reload)" }
+        $unit = if ($null -ne $now) { ' tokens per response' }
+        Write-Info "Reasoning budget for ${Model}: $(Format-Budget $now)$unit$suffix" $(if ($null -ne $now) { 'Green' } else { 'Yellow' })
     }
 }
 
@@ -663,7 +750,8 @@ function Invoke-Tokens {
 }
 
 function Invoke-Chat {
-    if (-not $Prompt) { Exit-Usage 'chat -Prompt <text> [-Path files] [-System text] [-MaxTokens N] [-Out file.md] [-ShowReasoning]' }
+    if (-not $Prompt) { Exit-Usage 'chat -Prompt <text> [-Path files] [-System text] [-MaxTokens N] [-Reasoning budget|none] [-Out file.md] [-ShowReasoning]' }
+    if ($Reasoning -notin 'budget', 'none') { Exit-Usage '-Reasoning budget | none' }
     $items = @($Target) + @($Path) | Where-Object { $_ }
     $user = $Prompt
     if ($items) {
@@ -681,9 +769,30 @@ function Invoke-Chat {
         $script:ExitCode = 1; return
     }
     Write-RemoteWarning
-    Write-Info "Sending ~$est prompt tokens (max output $MaxTokens) to $Base ..."
-    $r = Invoke-LmChat -BaseUrl $Base -ModelId $Model -MaxTokens $MaxTokens -Temperature $Temperature -Label 'chat' `
-        -Messages @(@{ role = 'system'; content = $System }, @{ role = 'user'; content = $user })
+    $thinking = if ($Reasoning -eq 'none') { 'none' } elseif (Test-LoopbackBase) { "budget $(Format-Budget (Get-ReasoningBudget))" } else { 'server budget' }
+    Write-Info "Sending ~$est prompt tokens (max output $MaxTokens, reasoning $thinking) to $Base ..."
+    $chatArgs = @{ BaseUrl = $Base; ModelId = $Model; MaxTokens = $MaxTokens; Temperature = $Temperature; Label = 'chat'
+        Messages = @(@{ role = 'system'; content = $System }, @{ role = 'user'; content = $user }) }
+    $effort = if ($Reasoning -eq 'none') { 'none' } else { '' }
+    $r = Invoke-LmChat @chatArgs -ReasoningEffort $effort
+    # Thinking used the whole output budget and left no answer: retry once with a temporary server-side thinking budget
+    # (reasoning_effort=none is unreliable - the model then reasons inside the answer and can still hit the cap).
+    # Loopback only: the budget lives in this machine's per-model defaults.
+    if ($Reasoning -ne 'none' -and (Test-LoopbackBase) -and $r.Record.finish_reason -eq 'length' -and -not "$($r.Content)".Trim()) {
+        $temporary = [Math]::Max(256, [Math]::Min($DefaultReasoningBudget, [int]($MaxTokens / 3)))
+        $current = Get-ReasoningBudget
+        # A retry only helps when it lowers the budget.
+        if ($null -eq $current -or $temporary -lt $current) {
+            Write-Info "Thinking used all $MaxTokens output tokens ($($r.Record.reasoning_tokens) reasoning) with no answer - retrying with a temporary thinking budget of $temporary ..." Yellow
+            $cfg = Get-ModelConfigPath
+            $original = if (Test-Path -LiteralPath $cfg) { [IO.File]::ReadAllBytes($cfg) }
+            try { Set-ReasoningBudget $temporary; $r = Invoke-LmChat @chatArgs }
+            finally {
+                if ($null -ne $original) { [IO.File]::WriteAllBytes($cfg, $original) }
+                else { Remove-Item -LiteralPath $cfg -ErrorAction SilentlyContinue }
+            }
+        }
+    }
     $rec = $r.Record
     if ($rec.http_status -ne 200) { Write-Info "Request failed (HTTP $($rec.http_status)): $($rec.error)" Red; $script:ExitCode = 1 }
     $md = $null
@@ -702,7 +811,7 @@ function Invoke-Chat {
     if ($rec.http_status -eq 200) {
         Write-Info ("prompt={0:N0} (est {1:N0})  completion={2:N0}  reasoning={3:N0}  finish={4}  wall={5}s  vram={6} MiB" -f `
                 $rec.prompt_tokens, $est, $rec.completion_tokens, $rec.reasoning_tokens, $rec.finish_reason, $rec.wall_s, $rec.gpu_used_mib) Cyan
-        if ($rec.finish_reason -eq 'length') { Write-Info "WARNING: output truncated at -MaxTokens $MaxTokens (reasoning counts toward it)." Yellow }
+        if ($rec.finish_reason -eq 'length') { Write-Info "WARNING: output truncated at -MaxTokens $MaxTokens (reasoning counts toward it). With no answer, lower the thinking budget ('reasoning <N>') - a higher -MaxTokens only lets the model think longer." Yellow }
     }
     if ($Out) { Write-Info "Saved: $Out$(if ($md) { "  markdown valid=$($md.Valid) $($md.Issues)" })" }
 }
@@ -845,9 +954,10 @@ LocalModelServer.ps1 - LM Studio / local model server helper   (base: $Base, mod
   status                                   Model, context, slots/KV mode, VRAM, budgets, per-model defaults
   preflight [-Need N] [-Fix]               Gate before local agent work; exit 1 on FAIL (-Fix reloads $DefaultProfile)
   profile list | show | apply <Name>       Named load profiles ($($Profiles.Keys -join ', ')); apply supports -WhatIf
+  reasoning show | <tokens> | off          Server-side thinking budget per response (default $DefaultReasoningBudget; no reload)
   logs [-Errors] [-Timings] [-Slots] [-Since <datetime>] [-Tail N] [-Files N]
   tokens <file|dir|glob>... [-Recurse] [-Exact] [-Force]
-  chat -Prompt <text> [-Path files] [-System text] [-MaxTokens N] [-Out file.md] [-ShowReasoning] [-Force]
+  chat -Prompt <text> [-Path files] [-System text] [-MaxTokens N] [-Reasoning budget|none] [-Out file.md] [-ShowReasoning] [-Force]
   e2e [-ReferencePath files] [-OutDir dir] Agent-sized + 2 concurrent child requests; exit 0 only with 0 errors
   sessions [<idPrefix>] [-Last N] [-Errors] [-AllModels] [-SessionRoot dir]
   mdcheck <file.md>...                     One H1, balanced fences, table columns, internal anchors
@@ -866,12 +976,13 @@ switch ($Command) {
     'status' { Invoke-Status }
     'preflight' { Invoke-Preflight }
     'profile' { Invoke-Profile }
+    'reasoning' { Invoke-Reasoning }
     'logs' { Invoke-Logs }
     'tokens' { Invoke-Tokens }
     'chat' { Invoke-Chat }
     'e2e' { Invoke-E2E }
     'sessions' { Invoke-Sessions }
     'mdcheck' { Invoke-MdCheck }
-    default { Exit-Usage "unknown command '$Command'. Known: help, status, preflight, profile, logs, tokens, chat, e2e, sessions, mdcheck" }
+    default { Exit-Usage "unknown command '$Command'. Known: help, status, preflight, profile, reasoning, logs, tokens, chat, e2e, sessions, mdcheck" }
 }
 exit $script:ExitCode

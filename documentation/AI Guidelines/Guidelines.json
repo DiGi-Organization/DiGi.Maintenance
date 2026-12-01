@@ -191,7 +191,7 @@
     {
       "file": "Maintenance - Local Model Server.md",
       "category": "Maintenance",
-      "description": "Use when delegating work to a local LM Studio model or sizing a sub-agent task - client limit under server context, one slot (shared KV pool), per-model defaults, task budgets, LocalModelServer.ps1 preflight, no endpoints or prompts published.",
+      "description": "Use when delegating work to a local LM Studio model or sizing a sub-agent task - client limit under server context, one slot (shared KV pool), per-model defaults, server-side thinking budget, task budgets, LocalModelServer.ps1 preflight, no endpoints or prompts published.",
       "route": "Delegate to the local LM Studio model, size a child task, check or reload the server (`LocalModelServer.ps1 preflight`; client limit ≤ server context, `--parallel 1`)"
     },
     {
