@@ -79,19 +79,21 @@ private async Task ReadXAsync(Func<CancellationToken, Task<Dictionary<int, doubl
 - **Hide the bar in `finally` as well as in `SetX`** — the cancelled path returns before `SetX`.
 
 ### 2.3 Layout
-The button row is a two-column grid: the bar in the empty left column, buttons right-aligned.
+The bar gets its own `Auto` row **below** the button row, never a cell of it: the footer's left column holds the
+Import/Export settings buttons (`Coding - Task Prompts and Settings.md` §1), and a bar sharing that cell overlaps them
+the moment it shows. Collapsed, the `Auto` row takes no height.
 ```xml
-<Grid Grid.Row="1">
-    <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*" />
-        <ColumnDefinition Width="Auto" />
-    </Grid.ColumnDefinitions>
-    <ProgressBar x:Name="ProgressBar_X" Grid.Column="0" IsIndeterminate="True" Width="150" Height="14" Margin="10,0,10,0" HorizontalAlignment="Left" VerticalAlignment="Center" Visibility="Collapsed" ToolTip="Reading X" />
-    <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="5,5,5,5">
-        <!-- OK / Cancel -->
-    </StackPanel>
-</Grid>
+<Grid.RowDefinitions>
+    <!-- ... form rows ... -->
+    <RowDefinition Height="33" />   <!-- footer: Import/Export left, OK/Cancel right -->
+    <RowDefinition Height="Auto" /> <!-- progress bar -->
+</Grid.RowDefinitions>
+<!-- ... -->
+<ProgressBar x:Name="ProgressBar_X" Grid.Row="<last>" IsIndeterminate="True" Height="14" Margin="10,0,10,8" HorizontalAlignment="Stretch" VerticalAlignment="Center" Visibility="Collapsed" ToolTip="Reading X" />
 ```
+The window's layout fact lays the bar out collapsed, which the shared walk skips - a
+`<X>OptionsWindow_ProgressBarBelowFooter` fact (`Facts/OptionsWindows_ProgressBarBelowFooter.cs`) shows it and asserts
+it starts below every footer button.
 `Collapsed` in markup; a **status label** near the data says what is loading, then the legend or the failure (without
 it an unmarked item reads as "loaded, answer is no"). Never disable controls while reading.
 

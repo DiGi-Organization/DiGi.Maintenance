@@ -3,6 +3,29 @@
 Incidents, measurements and history behind the rules of [Coding - WPF Deferred Loading.md](../Coding%20-%20WPF%20Deferred%20Loading.md),
 keyed by its section numbers. Read only when a rule is disputed or being changed; the rule itself lives in the guideline.
 
+## §2.3 Layout: the progress bar left the footer row (2026-12-03, retired)
+§2.3 used to put the bar in the empty left column of the two-column button row:
+```xml
+<Grid Grid.Row="1">
+    <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+    </Grid.ColumnDefinitions>
+    <ProgressBar x:Name="ProgressBar_X" Grid.Column="0" IsIndeterminate="True" Width="150" Height="14" Margin="10,0,10,0" HorizontalAlignment="Left" VerticalAlignment="Center" Visibility="Collapsed" ToolTip="Reading X" />
+    <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="5,5,5,5">
+        <!-- OK / Cancel -->
+    </StackPanel>
+</Grid>
+```
+Retired because that column stopped being empty: the Import/Export settings sweep (DiGi.GIS.PostgreSQL.UI#62-#76,
+`Coding - Task Prompts and Settings.md` §1) put the two 110 px buttons in the same cell, so in the four windows with a
+deferred read - `PostgreSQLOrtoDatasAcquisitionUpdateOptionsWindow`, `PostgreSQLTerrainPointUpdateOptionsWindow`,
+`PostgreSQLTerrainPointFillGapsOptionsWindow`, `YearBuiltPredictionsOptionsWindow` - the shown bar drew over them. The
+`_Layout` facts never saw it: they lay the window out with the bar `Collapsed`, which the shared walk skips. Shown, the
+bar started 18 px above the bottom of every footer button (428 px against 446 px at the TerrainPoint windows' minimum
+size). Since then the bar has its own `Auto` row below the footer, and `Facts/OptionsWindows_ProgressBarBelowFooter.cs`
+lays each window out with the bar visible.
+
 ## §2.5 Closing before the data arrives: does the server stop?
 
 ### Symptom (DiGi.GIS.WebAPI#77, 2026-11-07)
