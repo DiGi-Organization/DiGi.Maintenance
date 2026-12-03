@@ -36,6 +36,27 @@ showed the issue right and nothing ambiguous.
 `type.GetMethod(nameof(RuleData))` forbids hiding `RuleData` with `new` — the `DiGi.Typology.Visual` rules had to be
 re-parented onto `TypologyFilterRule`.
 
+## §1.3, §1.23, §1.24, §2 Pattern survey of `DiGi.Core`, `DiGi.Geometry`, `DiGi.Analytical` (2026-12-03)
+Counted over the library projects (tests excluded) to turn conventions the code already follows into written rules:
+- Extension receivers: 655 declared `this T?`, 109 non-nullable (mostly primitives and structs). `throw` appears 37
+  times, 7 of them `NotImplementedException` stubs; the rest are BCL contracts (`CopyTo`, `Stream` base constructors,
+  `switch` arms) and two `InvalidOperationException`s on states the code treats as impossible.
+- Collections: 205 public static methods take `IEnumerable<T>`, 31 take `List<T>`, none `IList<T>`; 157 return
+  `List<T>`, none returns `IEnumerable<T>`; `yield return` occurs 4 times, 3 of them in `Cluster` enumerators.
+- Suffixes: `_1` 2 316 and `_2` 2 100 occurrences, `_Temp` 1 409; then `_Start`/`_End`, `_Min`/`_Max`, `_X`/`_Y`,
+  `_Existing`, `_New`, `_Above`/`_Below`.
+- Tolerance: 273 public static methods end with `double tolerance = …Tolerance.X`; one puts optional flags after it
+  (`Spatial.Query.Intersect(IPolygonalFace3D?, Segment3D?, double, bool, bool)`); `Core.Query.Round`/`Compare` take it
+  required.
+- `Try` methods: 58; of the 54 with a one-line signature, 51 assign an `out` parameter as the first statement (38 of
+  them `result = …`); the other 3 open with the null guard (2 are the `BuildingModel.TrySplit` overloads, which have no
+  `out`).
+- Braceless `if` bodies: 5 (`Core.Query.TryParseDouble`, `Core.IO` `Table`, `BoundingBox3D`).
+- Behavior classes: solvers in `DiGi.Geometry` (`Core`/`Planar`/`Spatial` `Classes/Solver`) and `DiGi.Analytical`
+  (`Classes/Solver`, with `Delegates/` and `Classes/EventArgs/`), updaters in `DiGi.Geometry` and
+  `DiGi.Analytical.Building` (`Classes/Updater`); `BuildingModel` exposes 12 `Assign`, 9 `Update`, 9 `Remove` and generic
+  `GetX<T>` members returning clones.
+
 ## §3 Solution assets
 - **`user files/` ships:** 1.17 GB of model variants once rode along on every deploy (`Coding - YOLO.md` §3).
 - **Never print a conf:** a `sed -E 's/(Password|pwd)=[^;]*/…/'` written for `Key=value;` matched nothing in a conf shaped
