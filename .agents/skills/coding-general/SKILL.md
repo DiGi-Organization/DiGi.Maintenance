@@ -14,7 +14,7 @@ stable — moved items keep a pointer. Incidents and measurements behind the rul
 ## Checklist
 Read this first; open a section only when its line applies to the change.
 - English only; no `var`; target-typed `new()`; collection expressions `[]`; block-scoped namespaces; zero warnings (§1.1–1.5).
-- Names start with the type name in camelCase + `_` qualifier; acronym types lowercase the first letter only; collections = pluralized element type (§1.3).
+- Names start with the type name in camelCase + `_` qualifier; acronym types lowercase the first letter only; collections = pluralized element type; symmetric operands `_1`/`_2`, a narrowed or working copy `_Temp` (§1.3).
 - ≤ 7 parameters on one line however long, ≥ 8 one per line (`DIGI0001`) (§1.6). Async names end with `Async` (§1.7).
 - `CancellationToken` last; new optional parameters before it; name every argument after a skipped default (§1.8).
 - Simplify member access, then rebuild; namespaces bind innermost-outwards; call a same-named extension fully qualified (§1.9).
@@ -26,10 +26,14 @@ Read this first; open a section only when its line applies to the change.
 - `ToString()` is not a key — identity strings render through `InvariantCulture` (§1.19).
 - No caching in an optimization unless allowed (§1.20). Log via `Serilog.Modify.Log` templates (§1.21).
 - Rethrow only a requested cancellation, before any general catch (§1.22).
+- Public members are null-tolerant: `this T?` receivers, unusable input returns `null`/`false`/`default`/`NaN`, never throws; collections in as `IEnumerable<T>?`, out as a new `List<T>?` (§1.23).
+- Braces on every `if`/loop body, even one statement (§1.24).
 - Architecture: data in `/Classes`, behavior in `Query`/`Modify`/`Create`/`Convert` extensions; no service classes; category folders add no namespace (§2).
 - Interface-contract members stay instance methods; constructors only assign and clone, work goes in a nullable `Create` factory (§2).
 - One public method per file in `Query`/`Modify`/`Create`; no private methods there; `Convert` first for conversions; `Query` names property-like; `IResult` types end in `Result` (§2).
-- Enums start with `Undefined`; constants in `X.Constants` categories; tolerances from `DiGi.Core.Constants.Tolerance` (§2).
+- `TryX(…, out T? result, …)`: assign every `out` first, return `false` on unusable input, publish results only on success (§2).
+- Stateful algorithms are `ISolver`/`IUpdater` classes (clone in, clone out), hooks via `Delegates/` + `EventArgs`; `*Model` aggregates own their relation cluster and hand out clones (§2).
+- Enums start with `Undefined`; constants in `X.Constants` categories; tolerances from `DiGi.Core.Constants.Tolerance`, as the last optional parameter `double tolerance = …Tolerance.Distance` (before a `CancellationToken`) (§2).
 - Secrets and generated output in git-ignored `user files/`, committed assets in `files/`; never print a conf; edit a build-copied asset at its source (§3).
 
 **Sections (rules in full, code, traps):** [guideline.md](guideline.md) - before changing code a checklist line covers, read the section it names.

@@ -9,7 +9,7 @@ stable — moved items keep a pointer. Incidents and measurements behind the rul
 ## Checklist
 Read this first; open a section only when its line applies to the change.
 - English only; no `var`; target-typed `new()`; collection expressions `[]`; block-scoped namespaces; zero warnings (§1.1–1.5).
-- Names start with the type name in camelCase + `_` qualifier; acronym types lowercase the first letter only; collections = pluralized element type (§1.3).
+- Names start with the type name in camelCase + `_` qualifier; acronym types lowercase the first letter only; collections = pluralized element type; symmetric operands `_1`/`_2`, a narrowed or working copy `_Temp` (§1.3).
 - ≤ 7 parameters on one line however long, ≥ 8 one per line (`DIGI0001`) (§1.6). Async names end with `Async` (§1.7).
 - `CancellationToken` last; new optional parameters before it; name every argument after a skipped default (§1.8).
 - Simplify member access, then rebuild; namespaces bind innermost-outwards; call a same-named extension fully qualified (§1.9).
@@ -21,10 +21,14 @@ Read this first; open a section only when its line applies to the change.
 - `ToString()` is not a key — identity strings render through `InvariantCulture` (§1.19).
 - No caching in an optimization unless allowed (§1.20). Log via `Serilog.Modify.Log` templates (§1.21).
 - Rethrow only a requested cancellation, before any general catch (§1.22).
+- Public members are null-tolerant: `this T?` receivers, unusable input returns `null`/`false`/`default`/`NaN`, never throws; collections in as `IEnumerable<T>?`, out as a new `List<T>?` (§1.23).
+- Braces on every `if`/loop body, even one statement (§1.24).
 - Architecture: data in `/Classes`, behavior in `Query`/`Modify`/`Create`/`Convert` extensions; no service classes; category folders add no namespace (§2).
 - Interface-contract members stay instance methods; constructors only assign and clone, work goes in a nullable `Create` factory (§2).
 - One public method per file in `Query`/`Modify`/`Create`; no private methods there; `Convert` first for conversions; `Query` names property-like; `IResult` types end in `Result` (§2).
-- Enums start with `Undefined`; constants in `X.Constants` categories; tolerances from `DiGi.Core.Constants.Tolerance` (§2).
+- `TryX(…, out T? result, …)`: assign every `out` first, return `false` on unusable input, publish results only on success (§2).
+- Stateful algorithms are `ISolver`/`IUpdater` classes (clone in, clone out), hooks via `Delegates/` + `EventArgs`; `*Model` aggregates own their relation cluster and hand out clones (§2).
+- Enums start with `Undefined`; constants in `X.Constants` categories; tolerances from `DiGi.Core.Constants.Tolerance`, as the last optional parameter `double tolerance = …Tolerance.Distance` (before a `CancellationToken`) (§2).
 - Secrets and generated output in git-ignored `user files/`, committed assets in `files/`; never print a conf; edit a build-copied asset at its source (§3).
 
 ## 1. Core Rules
@@ -37,6 +41,10 @@ Read this first; open a section only when its line applies to the change.
    Collections: the pluralized element type, no collection prefix (`filterConditions`, `point3Ds`; not `conditions`,
    `listPoints`). A property whose type name describes it and is unique in the class is named after the type
    (`public AggregateFunction AggregateFunction { get; set; }`). Primitives: plain camelCase (`double tolerance`).
+   Two operands of the same role are `_1`/`_2` (`value_1, value_2`, `space_1, space_2`, `reference_1`), never
+   `a`/`b` or `first`/`other`. A pattern-matched or working copy is `_Temp` (`if (x is Face face_Temp)`; nested
+   narrowing repeats it, `internalCondition_Temp_Temp`). A partitioned output names its side or axis (`mesh3Ds_Above`,
+   `index_X`, `polygonalFace3Ds_Connected`).
 4. **Zero warnings/analyzer messages** — nullability and parameter validation handled cleanly.
 5. **Block-scoped namespaces** (`namespace DiGi.Domain { ... }`); file-scoped are prohibited (`Coding - Project Setup.md` §4).
 6. **Parameter line breaks (`<= 7` rule, analyzer `DIGI0001`):** a declaration (method, constructor, local function,
@@ -123,6 +131,17 @@ Read this first; open a section only when its line applies to the change.
     `catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }` before any general
     `catch (Exception)` in loops and per-item work; otherwise Stop is swallowed and the run continues, or ends Failed
     instead of Canceled. An `OperationCanceledException` whose token was not cancelled (a timeout) is a failure.
+23. **Public members are null-tolerant — nullable in, "no result" out, no throw.** Extension receivers and reference
+    parameters are declared nullable (`this IPolygonalFace3D? polygonalFace3D`); the first statements guard them and
+    return `null`, `false`, `default` or `double.NaN`, so the caller tests the result instead of wrapping a `try`. Throw
+    only where a BCL contract requires it (`ICollection<T>.CopyTo`, a `Stream` base constructor, an exhausted `switch`)
+    — the caller skips one unusable item instead of losing the batch around it. Collections
+    are accepted as `IEnumerable<T>?` and returned as a **new, materialised `List<T>?`** (never a lazy `IEnumerable<T>`
+    outside an enumerator), so the caller may mutate the result without touching the source and enumerating twice
+    never recomputes. Reference: `Planar.Query.TryGetGridIndex`, `Planar.Create.Polygon2D` (§2). Survey:
+    [Evidence](evidence.md).
+24. **Braces on every block** — an `if`, `else`, `for`, `foreach` or `while` body is braced even when it is one
+    statement (`if (c == ',') continue;` is the exception to remove, not to copy); one statement per line.
 
 ---
 
@@ -149,6 +168,32 @@ extension leaves the interface unimplemented (CS0535). Behavior-rich geometry pr
 `IMovable2D.Move(...)`, `IClosedCurve2D.{GetInternalPoint, InRange, Inside, GetArea}`) are deliberately not anemic: never
 "migrate" or flag them; check the `I*2D` chain under `Planar/Interfaces` / `Spatial/Interfaces` before moving a method.
 Private helpers are allowed on such classes.
+
+### Stateful behavior — solvers, updaters, models
+Three class families legitimately carry behavior; they are not "service classes" and are not migrated to extensions.
+- **Solvers** (`Classes/Solver/`, interfaces in `Interfaces/Solver/`) — an algorithm with configuration or several
+  outputs. Implement `DiGi.Core.Interfaces.ISolver` (`bool Solve()`) through `IOneToOneSolver<TInput, TOutput>`
+  (`Input { set; }`, `Output`) or `IOneToManySolver<TInput, TOutput>` (`Input { set; }`, `Outputs`), usually via an
+  abstract generic base (`InternalPointSolver<TGeometry, TPoint>`, `SplitSolver<TAnalyticalGeometry>`). A geometry
+  `Input` setter and every output getter go through `Core.Query.Clone` (`Outputs` via `CloneAndFilterNulls` /
+  `FilterNulls`), so the solver never shares an instance with the caller — only a hot-loop solver fed one read-only
+  point per call keeps the reference (`PolygonalFace2DPointRelationSolver.Input`). A one-shot `Solve()` first resets its
+  outputs (`outputs = null;`, `output = PointRelation.Undefined;`) and returns `false` when it produced none; an
+  iterative one appends one result per call until `MaxCount` (`*InternalPointSolver`). Configuration (`Tolerance`,
+  `MaxCount`, `Plane`) is a constructor parameter or property; name it `[Subject][Purpose]Solver`
+  (`PolygonalFace2DPointRelationSolver`, `FaceByPlaneSplitSolver`).
+- **Updaters** (`Classes/Updater/`) — mutate one object in place: `IUpdater<TValue>` (`Value { get; set; }`,
+  `bool Update()`, `false` when `Value` is `null` or nothing could be done), base `GeometryUpdater<TGeometry>`, named
+  `[Subject][Purpose]Updater` (`PolyhedronNormalizationUpdater`, `BuildingModelShellUpdater`).
+- **Hooks** on a solver are .NET events: the delegate in `/Delegates` (`[Project].Delegates`,
+  `public delegate void FaceSplitEventHandler(object sender, FaceSplitEventArgs e);`) and the arguments in
+  `Classes/EventArgs/` (`FaceSplitEventArgs : System.EventArgs`, get-only inputs, settable `Handled` and results).
+- **Models** (`BuildingModel` and `UrbanModel` : `IGuidModel`, `UniqueObjectRelationClusterModel`) are
+  aggregates owning a private relation cluster; only they keep it consistent, so their mutators are instance methods
+  (`bool Assign(…)`, `Update(…)`, `Remove(…)` — `false` when the input is `null` or not found) and their readers are instance
+  `GetX`/`GetXs<T>`/`TryGetX` (the `Get` prefix is allowed here; the property-like rule covers `Query` extensions) that
+  return **clones** (`result.Clone<TBuildingRelation>()`), never the stored instance. Extensions in `Query`/`Modify`
+  build on these members.
 
 ### Constructors stay cheap — the work goes in a `Create` factory
 A `/Classes` constructor assigns and clones, nothing else — no validation sweep, normalisation, cleanup or even an `O(n)`
@@ -215,6 +260,14 @@ accessor.
 `BoundingBox()`, not `GetBoundingBox()`; the only verb prefixes are `Is`, `Has`, `Try` (`IsPlanar()`, `TryConvert()`).
 Recognised exception: an HTTP helper keeps its verb (`PostJsonAsync`, `DiGi.WebAPI.Query.GetAsync`).
 
+### `Try` methods — `out` assigned first, results only on success
+`public static bool TryX(this TSource? source, …, out TResult? result, …optional, double tolerance = …)`: the first
+statements assign **every** `out` parameter (`result = null;`, `index_X = 0;`), the guards return `false`, and the
+outputs are written from `_Temp` locals only after the last check passes — a caller ignoring the `bool` then reads
+`null`/`0`, never a half-built value. The single output is named `result`; several are named by role
+(`mesh3Ds_Above`, `mesh3Ds_Below`, `discriminator`, `body`). The non-`Try` sibling returns `null` on failure and calls
+the `Try` (`BuildingModel.GetObject` → `TryGetObject`). Reference: `Planar.Query.TryGetGridIndex`.
+
 ### `IResult` names end in `Result`
 Anything deriving from `SerializableResult`/`UniqueResult`: `TerrainPointDensityResult`, not `TerrainPointDensity`; no
 second noun for the same idea (`TerrainPointCountyResult`, not `…SummaryResult`); the factory takes the suffix
@@ -238,6 +291,10 @@ extension is the host's folder, where the extension's conf is not.
 ### Tolerances come from `DiGi.Core.Constants.Tolerance`
 Never a magic number: `Distance` (1e-6 — point proximity, intersections, vertex deduplication, bounding-box overlap),
 `MicroDistance` (1e-9), `MacroDistance` (1e-3), `Angle` (0.0349066 rad ≈ 2° — parallelism, orthogonality).
+A method that compares geometry takes it as its **last optional parameter**,
+`double tolerance = DiGi.Core.Constants.Tolerance.Distance` (only a `CancellationToken` follows), so every caller can
+omit it and a new optional parameter goes before it; a primitive helper whose tolerance is the point of the call
+(`Core.Query.Round(double, double)`) takes it required.
 
 ---
 

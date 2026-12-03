@@ -6,11 +6,11 @@ A `/Classes` type needing JSON persistence, cloning or polymorphic deserializati
 ## Checklist
 Read this first; open a section only when its line applies to the change (the complete pattern is the Example at the end).
 - The class implements `I<Project>SerializableObject` (§1).
-- Fields `private readonly` with `[JsonInclude, JsonPropertyName(nameof(Property))]` (§2); properties `[JsonIgnore]` get-only (§4).
+- Fields `private readonly` with `[JsonInclude, JsonPropertyName(nameof(Property))]` (§2); properties `[JsonIgnore]` get-only, a nested `ISerializableObject` returned as `Core.Query.Clone(field)` (§4).
 - Exactly three constructors in order: primary, copy `ClassName(ClassName? source) : base(source)` cloning nested objects with `Core.Query.Clone`, JSON `ClassName(JsonObject? jsonObject) : base(jsonObject) { }` (§3).
 - Dates are `DateTimeOffset`, never `DateTime` (§5).
 - Hash or compare a `JsonNode` by `GetValueKind()`; an `object` member holding a number reloads as `double` — never `Equals` it, mark `TODO [ObjectMemberClone]` (§6).
-- Silent serializer traps: setters run in document order, same-named members de-duplicate (derived wins), base `private set` never deserializes on a derived type, no setter = skipped on read, dictionaries keyed by string, `byte[]` is a number array, `Clone()` is a JSON round trip (§7).
+- Silent serializer traps: setters run in document order, same-named members de-duplicate (derived wins), base `private set` never deserializes on a derived type, no setter = skipped on read, dictionaries keyed by string, `byte[]` is a number array, `Clone()` is a JSON round trip unless the type overrides it with `return new T(this);` (§7).
 - `*Options : SerializableOptions` stay mutable with a hand-written copy constructor; `null` scope = everything, empty = nothing (§8).
 - The fact: realistic instance, string round trip, `Core.xUnit.Query.SerializationCheck(x)` **plus** a member-by-member `new T(source)` assertion; a new member is populated in the existing fact in the same change (§9).
 
@@ -34,7 +34,10 @@ implements the latter.
 Constructors only assign and clone; validation and cleanup belong in a `Create` factory (`Coding - General.md` §2).
 
 ## 4. Properties
-`[JsonIgnore]`, get-only, returning the field (the field attribute does the serialization).
+`[JsonIgnore]`, get-only, returning the field (the field attribute does the serialization). A field holding an
+`ISerializableObject` (a reference, a nested geometry) is returned as `Core.Query.Clone(field)` and a constructor
+argument stored the same way, so a caller mutating what it got never changes the owner — the price is a new instance
+per call (`Coding - References.md` §3). Primitives, strings, `Guid` and enums are returned as they are.
 
 ## 5. Dates are `DateTimeOffset`
 Never `DateTime`: `DateTimeKind.Unspecified` drifts with the machine's UTC offset and fails `SerializationCheck`.
@@ -78,7 +81,15 @@ the result by member name. Each trap below deserializes "successfully" with a me
 - **`byte[]` is a JSON number array, never base64** (`"Bytes":[255,216,…]`). A SQL projection (`v->'Bytes'`) decodes with
   `DiGi.GIS.PostgreSQL.Convert.ToSystem_Bytes(JsonNode)`; `Convert.FromBase64String` throws. Seed fixtures from a real
   `ToJsonObject()`.
-- **`Clone()` is a JSON round trip through the `JsonObject` constructor**, never the copy constructor (§9).
+- **`Clone()` is a JSON round trip through the `JsonObject` constructor**, never the copy constructor (§9) — for the base
+  `SerializableObject.Clone()`. A type on a hot clone path overrides it as
+  `public override ISerializableObject? Clone() { return new T(this); }` (65 overrides across `DiGi.Core`,
+  `DiGi.Geometry` and `DiGi.Analytical`, most in that form — the references, `Parameter`, the geometry primitives,
+  `Face`); there **the copy constructor is the clone**, so a field it forgets vanishes from every `Core.Query.Clone`,
+  every defensive property copy (§4) and every model read, not only from explicit copies. Override only alongside a
+  complete copy constructor, and either override again in each derived type that adds fields or guard the override
+  with `if (GetType() != typeof(T)) { return base.Clone(); }` (`ParametrizedObject`) — an unguarded inherited
+  override builds the base type and drops the derived fields.
 
 ## 8. Options classes — the sanctioned mutable exception
 `*Options : SerializableOptions` (36 of 39) use mutable
