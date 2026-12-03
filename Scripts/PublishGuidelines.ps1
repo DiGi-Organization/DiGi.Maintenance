@@ -84,7 +84,9 @@ function Get-ChangedSources {
 function Get-AlwaysLoaded {
     $json = & PowerShell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "MeasureAgentContext.ps1") -Json
     $totals = [ordered]@{}
-    foreach ($row in @($json | ConvertFrom-Json)) {
+    # Windows PowerShell 5.1 emits a JSON array from ConvertFrom-Json as one object: assign it, then enumerate
+    $rows = ($json -join "") | ConvertFrom-Json
+    foreach ($row in $rows) {
         if (@("ClaudeCode", "OpenCode", "Generic") -contains $row.Group) {
             if (-not $totals.Contains($row.Group)) {
                 $totals[$row.Group] = 0
