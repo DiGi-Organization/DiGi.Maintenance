@@ -10,10 +10,10 @@ Scope: `DiGi.Maintenance/Scripts/*.ps1` and the build/deploy flow they drive, pl
 
 ## Checklist
 Read this first; open a section only when its line applies to the task.
-- **Context scripts first** — before reading files or logs, run the script that answers the question in a few lines: `StatusAllRepos`, `GetApi`, `TestSummary`, `BuildAll -Summary`, `CheckGuidelineRules`, `FilterIssues`, `MeasureAgentContext` (§7).
+- **Context scripts first** — before reading files or logs, run the script that answers the question in a few lines: `StatusAllRepos`, `GetApi`, `TestSummary`, `BuildAll -Summary`, `CheckGuidelineRules`, `FilterIssues`, `IssueContext`, `CheckDeployed`, `MeasureAgentContext`; write through `IssueWrite`, `PublishGuidelines`, `-Summary` sweeps (§7).
 - Run from `Scripts` with `-NoProfile -ExecutionPolicy Bypass -File`, host shell, absolute output paths; read a script before trusting its exit code (§1).
 - Machine settings come from `user files/*.conf` keys; never print a conf, never hard-code a path (§2).
-- Cross-repository sweeps commit per repository; decide `-NoCommit` before the run — a dry run followed by a committing run commits nothing (§3).
+- Cross-repository sweeps commit per repository; decide `-NoCommit` before an `UpdateReadmes` run — a dry run followed by a committing run commits nothing (§3).
 - `BuildAll.ps1` builds its hard-coded order, never `--no-incremental` across it; `Deploy.ps1`/`SyncDirectory.ps1` semantics (§4).
 - A new script: comment-based help, `param()`, `$ErrorActionPreference = "Stop"`, exit 0/1/2, idempotent, documented in `Scripts/README.md` (§5).
 - Scripted edits: edit bytes and assert the match count, never `sed -i`; the `git add` flag decides the stored line ending; check `git diff --stat` for deletions you did not make (§6).

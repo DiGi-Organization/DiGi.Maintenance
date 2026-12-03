@@ -14,7 +14,7 @@ Read this first; open a section only when its line applies to the change.
 - Prove every edit lossless with `CheckGuidelineLossless.ps1`; retire a fact into Evidence, never delete it (§1.9).
 - New, renamed or removed file: `Guidelines.json` entry (`description` = `Use when …`, one line; `route`) and the hand-written targets — never edit a generated block (§2).
 - Every description is paid by every session: task first, a few traps, no tail (§2).
-- Regenerate once, deciding `-NoCommit` before the run; neither script pushes (§3). Verify and measure (§4).
+- Publishing an edited (not added, renamed or removed) guideline: `PublishGuidelines.ps1` runs §3–§4 in one go (`-WhatIf` first, `-Push` on request). By hand: regenerate once; neither script pushes (§3). Verify and measure (§4).
 
 ## 1. Authoring
 1. **One file per task trigger**, `Category - Topic.md` (or `Category.md`). Split task-specific bulk out of a frequently
@@ -78,12 +78,18 @@ scripts and point at guideline checklists instead of restating rules. The genera
 `.agents/skills` and into `DiGi/.claude/skills` (Claude Code); a name colliding with a guideline skill fails the run.
 
 ## 3. Regenerate — once, deliberately
+**`PublishGuidelines.ps1 -MessageFile <file> [-Push]`** does this section and §4 for modified sources: lossless check per
+changed guideline, no CR in a changed source, refreshes the generated blocks, commits the sources (nothing else may be
+staged), runs `UpdateAgents.ps1 -Summary` with a sync message citing the source commit and repeating its trailers,
+verifies `.agents` clean everywhere, pushes with `-Push`, prints the always-loaded KB before → after. `-WhatIf` runs the
+checks only. A removed or renamed guideline stops it — use the commands below and `CheckGuidelineLossless.ps1 -Detail`.
 ```powershell
 PowerShell -NoProfile -ExecutionPolicy Bypass -File ".\UpdateAgents.ps1" -Repo "DiGi.Maintenance" -NoCommit   # generated blocks + one repository, to review
 PowerShell -NoProfile -ExecutionPolicy Bypass -File ".\UpdateAgents.ps1"            # commits per repository
 PowerShell -NoProfile -ExecutionPolicy Bypass -File ".\UpdateReadmes.ps1"           # only when the README block changed
 ```
-Decide `-NoCommit` vs committing **before** the run — the dry-run trap (`Maintenance - Scripts.md` §3). Per `DiGi.*`
+`UpdateAgents.ps1` commits whatever `.agents` change `git status` shows, so a `-NoCommit` review run may precede the
+committing run (the dry-run trap of `Maintenance - Scripts.md` §3 is `UpdateReadmes.ps1`'s). Per `DiGi.*`
 repository (and `templates/DiGi.Template`) `UpdateAgents.ps1` rewrites `.agents/AGENTS.md`, **deletes every folder under
 `.agents/` other than `skills/`**, deletes and re-creates `.agents/skills/` (renamed or removed guidelines leave no stale
 skills), writes each `SKILL.md` (and `guideline.md`, `evidence.md`) as UTF-8 no BOM + CRLF, then

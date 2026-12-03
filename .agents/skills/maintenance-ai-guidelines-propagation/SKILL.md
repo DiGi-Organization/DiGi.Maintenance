@@ -19,6 +19,6 @@ Read this first; open a section only when its line applies to the change.
 - Prove every edit lossless with `CheckGuidelineLossless.ps1`; retire a fact into Evidence, never delete it (§1.9).
 - New, renamed or removed file: `Guidelines.json` entry (`description` = `Use when …`, one line; `route`) and the hand-written targets — never edit a generated block (§2).
 - Every description is paid by every session: task first, a few traps, no tail (§2).
-- Regenerate once, deciding `-NoCommit` before the run; neither script pushes (§3). Verify and measure (§4).
+- Publishing an edited (not added, renamed or removed) guideline: `PublishGuidelines.ps1` runs §3–§4 in one go (`-WhatIf` first, `-Push` on request). By hand: regenerate once; neither script pushes (§3). Verify and measure (§4).
 
 **Sections (rules in full, code, traps):** [guideline.md](guideline.md) - before changing code a checklist line covers, read the section it names.

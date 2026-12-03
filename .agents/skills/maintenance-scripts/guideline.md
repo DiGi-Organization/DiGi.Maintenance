@@ -5,10 +5,10 @@ Scope: `DiGi.Maintenance/Scripts/*.ps1` and the build/deploy flow they drive, pl
 
 ## Checklist
 Read this first; open a section only when its line applies to the task.
-- **Context scripts first** — before reading files or logs, run the script that answers the question in a few lines: `StatusAllRepos`, `GetApi`, `TestSummary`, `BuildAll -Summary`, `CheckGuidelineRules`, `FilterIssues`, `MeasureAgentContext` (§7).
+- **Context scripts first** — before reading files or logs, run the script that answers the question in a few lines: `StatusAllRepos`, `GetApi`, `TestSummary`, `BuildAll -Summary`, `CheckGuidelineRules`, `FilterIssues`, `IssueContext`, `CheckDeployed`, `MeasureAgentContext`; write through `IssueWrite`, `PublishGuidelines`, `-Summary` sweeps (§7).
 - Run from `Scripts` with `-NoProfile -ExecutionPolicy Bypass -File`, host shell, absolute output paths; read a script before trusting its exit code (§1).
 - Machine settings come from `user files/*.conf` keys; never print a conf, never hard-code a path (§2).
-- Cross-repository sweeps commit per repository; decide `-NoCommit` before the run — a dry run followed by a committing run commits nothing (§3).
+- Cross-repository sweeps commit per repository; decide `-NoCommit` before an `UpdateReadmes` run — a dry run followed by a committing run commits nothing (§3).
 - `BuildAll.ps1` builds its hard-coded order, never `--no-incremental` across it; `Deploy.ps1`/`SyncDirectory.ps1` semantics (§4).
 - A new script: comment-based help, `param()`, `$ErrorActionPreference = "Stop"`, exit 0/1/2, idempotent, documented in `Scripts/README.md` (§5).
 - Scripted edits: edit bytes and assert the match count, never `sed -i`; the `git add` flag decides the stored line ending; check `git diff --stat` for deletions you did not make (§6).
@@ -47,9 +47,10 @@ They walk `Get-ChildItem -Directory -Filter "DiGi.*"` under the workspace root (
    `git add README.md`); check `git status --porcelain <path>` and skip clean repositories. None pushes.
 2. `git -c core.autocrlf=false add <path>` **only for generated output written as CRLF** (`.agents`); hand-edited scripts
    and guidelines are stored LF and staged with a plain `git add` (§6).
-3. **The dry-run trap:** a `-NoCommit` run followed by a committing run **commits nothing** — the second run finds the
-   files up to date (`Updated repositories: 0`) and leaves the dirty trees. Decide first: one committing run, or a dry run
-   and manual commits per repository.
+3. **The dry-run trap (`UpdateReadmes.ps1`):** a `-NoCommit` run followed by a committing run **commits nothing** — the
+   second run finds the files up to date (`Updated repositories: 0`) and leaves the dirty trees. Decide first: one
+   committing run, or a dry run and manual commits per repository. `UpdateAgents.ps1` is immune: it commits whatever
+   `git status --porcelain .agents` shows, so a dry run may precede a committing run.
 
 ## 4. Build & deploy flow
 - **`BuildAll.ps1`** builds its hard-coded `$solutionOrder` in Release — **not** every `DiGi.*` folder; a new solution is
@@ -126,11 +127,16 @@ Read-only, compact output (§5.7). Each replaces a reading that costs far more c
 | Does everything downstream still build? | `BuildAll.ps1 -Summary` (`-Solution "<Repo>"`) | the MSBuild log of ~75 solutions |
 | Did I break a rule no analyzer checks? | `CheckGuidelineRules.ps1 -Repo <Repo> -Changed` | re-reading the changed files against the guidelines |
 | Which issues match? | `FilterIssues.ps1` (`GitHub - Issues.md` §4) | raw `gh` JSON |
+| What does one issue say, what blocks it, can I start it? | `IssueContext.ps1 "DiGi.Core#5"` (`-Comments`, `-NoBody`, `-Json`) | `gh issue view` + two dependency GETs + comments, mojibake included |
+| Is the deployed WebAPI current — which repositories have code commits after its build? | `CheckDeployed.ps1` (`-Repo`, `-All`, `-Json`) | `/information/version` JSON + `git log` per repository |
 | What does every agent session load? | `MeasureAgentContext.ps1` | — |
 | Did a guideline edit lose a fact? | `CheckGuidelineLossless.ps1 -BaseRef HEAD` | diffing by eye |
 | Is the local model server ready for children, and does this input fit one? | `LocalModelServer.ps1 preflight` / `tokens <files>` (`Maintenance - Local Model Server.md` §5) | LM Studio logs, `lms ps`, `nvidia-smi` |
 
 `CheckGuidelineRules.ps1` is text-based: a reported line is a candidate, not a verdict, and it repeats nothing the build
-already fails on. `GetApi.ps1` is as fresh as the last build of the assembly. The same commands are packaged as workflow
+already fails on. `GetApi.ps1` is as fresh as the last build of the assembly. Writing counterparts with the same compact
+output: `IssueWrite.ps1` (Create/Comment/Close/Block, `GitHub - Issues.md` §1), `PublishGuidelines.ps1`
+(`Maintenance - AI Guidelines Propagation.md` §3), and `-Summary` on `PushAllRepos.ps1` and `UpdateAgents.ps1` (one line
+per changed or failed repository plus a count line). The same commands are packaged as workflow
 skills (`digi-verify`, `digi-status`, `digi-api`, `digi-issue`, `digi-guideline-change`,
 `Maintenance - AI Guidelines Propagation.md` §2).

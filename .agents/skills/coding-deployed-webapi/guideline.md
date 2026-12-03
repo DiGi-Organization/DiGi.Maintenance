@@ -7,7 +7,7 @@ machine runs what — and so where to measure and where a log is — is §5.
 Read this first; open a section only when its line applies to the check.
 - Route or parameter names only: `InvestigateServer.ps1 -Endpoints -Controller "<Name>"`, no Swagger (§1, §2).
 - Swagger: the per-prefix document (`/swagger/gis/swagger.json`, …), and for `gis` only the operation and its schemas — never the full document; write endpoints are not listed (`/information/endpoints?includeignored=true`) (§1).
-- A 404 usually means "not deployed yet": compare the commit hash on `/information/version` with `git log` first (§1).
+- A 404 usually means "not deployed yet": run `CheckDeployed.ps1 -Repo <Repo>` (deployed build vs local commits) first (§1).
 - Read-only GETs only; never POST/PUT/DELETE without explicit authorization; the diagnostics key goes in the `key` header (§2).
 - This API is the only way to measure production — never a `*.conf` (§2).
 - County → reference → building read path (§3).
@@ -85,6 +85,13 @@ they sat committed). The hash is HEAD's **even for a build from uncommitted chan
 base, not the content. Tell route-absent from data-absent with something that certainly exists:
 `idsbycode?code=1465&administrativearealtype=2` → 404 while `idbycode` → `55417`. Building a client before the endpoint is
 live: `Coding - WebAPI Contracts.md` §4.
+
+**`CheckDeployed.ps1`** (`DiGi.Maintenance/Scripts`, read-only) does the comparison for every deployed DiGi assembly:
+one line per repository with code commits after its build, a version differing from `Directory.Build.props`, or
+uncommitted files (`-Repo <Repo>` lists the commits, `-All` every repository). Without the key the host sends no hash, so
+it compares by the UTC build stamp (`Major.Minor.Build.yyyyMMddHHmmss`); with `Key` in
+`user files/WebAPI_Diagnostics.conf` it uses `<hash>..HEAD`. Commits touching only `.agents/`, `documentation/` or `*.md`
+are ignored.
 
 ## 2. Investigation tools and access rules
 - Use `InvestigateServer.ps1` or `curl.exe` (not `WebFetch`: GET-only, no custom headers).

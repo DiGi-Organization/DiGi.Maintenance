@@ -12,7 +12,7 @@ machine runs what — and so where to measure and where a log is — is §5.
 Read this first; open a section only when its line applies to the check.
 - Route or parameter names only: `InvestigateServer.ps1 -Endpoints -Controller "<Name>"`, no Swagger (§1, §2).
 - Swagger: the per-prefix document (`/swagger/gis/swagger.json`, …), and for `gis` only the operation and its schemas — never the full document; write endpoints are not listed (`/information/endpoints?includeignored=true`) (§1).
-- A 404 usually means "not deployed yet": compare the commit hash on `/information/version` with `git log` first (§1).
+- A 404 usually means "not deployed yet": run `CheckDeployed.ps1 -Repo <Repo>` (deployed build vs local commits) first (§1).
 - Read-only GETs only; never POST/PUT/DELETE without explicit authorization; the diagnostics key goes in the `key` header (§2).
 - This API is the only way to measure production — never a `*.conf` (§2).
 - County → reference → building read path (§3).

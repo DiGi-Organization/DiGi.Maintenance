@@ -50,7 +50,7 @@ A skill opens with its **Checklist**; read only the `guideline.md` section a lin
 
 ### GitHub & Wiki
 - **github-branches-and-commits:** Use before the first edit and every commit - commit on the active version branch (no branch, worktree or PR unless asked), pre-commit sweep, push and release only when asked.
-- **github-issues:** Use when creating, commenting on, filtering or closing GitHub issues - --body-file encoding, mandatory labels and assignee ZiolkowskiJakub, verified premises, FilterIssues.ps1, blocked_by.
+- **github-issues:** Use when creating, commenting on, filtering or closing GitHub issues - --body-file encoding, mandatory labels and assignee ZiolkowskiJakub, verified premises, FilterIssues/IssueContext/IssueWrite.ps1, blocked_by.
 - **github-labels:** Use when applying or syncing GitHub labels or choosing an issue's 'ai: *' tier - the 21-label taxonomy, tier criteria, SyncLabelsAllRepos.ps1.
 - **github-sub-issues:** Use when splitting a feature into sub-issues - a tracking issue plus one self-contained sub-issue per repository, sibling order as blocked_by.
 - **github-workspace-setup:** Use when setting up a machine or changing the folder layout - one folder per owner, SetupWorkspace.ps1, restoring user files, AI-app root files, WIKI_SYNC_PAT.

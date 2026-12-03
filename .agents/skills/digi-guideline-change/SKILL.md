@@ -18,11 +18,13 @@ block between `<!-- guidelines:begin -->` and `<!-- guidelines:end -->`. Read th
    ```powershell
    PowerShell -NoProfile -ExecutionPolicy Bypass -File ".\CheckGuidelineLossless.ps1" -BaseRef HEAD -Name "<File>.md"
    ```
-4. **Regenerate** - decide `-NoCommit` or committing before the run (a `-NoCommit` run followed by a committing
-   run commits nothing):
+4. **Publish** (once the user asked to commit) - steps 3-5 plus the source commit, the regeneration in every
+   repository and the clean check in one run; a removed or renamed guideline needs the manual commands below:
    ```powershell
-   PowerShell -NoProfile -ExecutionPolicy Bypass -File ".\UpdateAgents.ps1" -Repo "DiGi.Maintenance" -NoCommit   # review first
-   PowerShell -NoProfile -ExecutionPolicy Bypass -File ".\UpdateAgents.ps1"                                      # every repository, commits
+   PowerShell -NoProfile -ExecutionPolicy Bypass -File ".\PublishGuidelines.ps1" -WhatIf                         # checks only
+   PowerShell -NoProfile -ExecutionPolicy Bypass -File ".\PublishGuidelines.ps1" -MessageFile <file> [-Push]     # push on request only
    ```
-5. **Measure** what every session now pays: `.\MeasureAgentContext.ps1`. An always-loaded file that grew needs a
-   reason.
+   Manually: `.\UpdateAgents.ps1 -Repo "DiGi.Maintenance" -NoCommit` to review, commit the sources, then
+   `.\UpdateAgents.ps1 -Summary` (commits per repository).
+5. **Measure** what every session now pays: `.\MeasureAgentContext.ps1` (`PublishGuidelines.ps1` prints the
+   always-loaded totals before -> after). An always-loaded file that grew needs a reason.
