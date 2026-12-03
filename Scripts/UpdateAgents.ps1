@@ -30,25 +30,45 @@
     If specified, files are updated but no git commit is created.
 
 .PARAMETER Message
-    Commit message used when committing updated '.agents' folders.
+    Commit message used when committing updated '.agents' folders. May span lines (subject, blank line, body,
+    trailers) when the script is called in-process ('& .\UpdateAgents.ps1 -Message "a`n`nb"'); it is committed
+    through a message file.
 
 .PARAMETER Repo
     Limit the repository sweep to one 'DiGi.*' folder name (the generated blocks are always refreshed).
     An unknown name exits 2.
+
+.PARAMETER Summary
+    Print no per-repository progress: warnings, the repositories whose '.agents' changed (committed, or left
+    uncommitted with -NoCommit) and one count line.
 #>
 param (
     [switch]$NoCommit,
 
     [string]$Message = "Sync rules and skills (.agents) with latest AI Guidelines",
 
-    [string]$Repo = ""
+    [string]$Repo = "",
+
+    [switch]$Summary
 )
 
 $ErrorActionPreference = "Stop"
 
+# Progress output; -Summary silences it (warnings and errors are always printed)
+function Write-Step {
+    param (
+        [string]$Text,
+        [string]$Color = "Cyan"
+    )
+
+    if (-not $Summary) {
+        Write-Host $Text -ForegroundColor $Color
+    }
+}
+
 # Workspace root, resolved relative to this script
 $baseDir = (Resolve-Path "$PSScriptRoot\..\..").Path
-Write-Host "Base directory resolved to: $baseDir" -ForegroundColor Cyan
+Write-Step "Base directory resolved to: $baseDir"
 
 $guidelinesDir = Join-Path $baseDir "DiGi.Maintenance\documentation\AI Guidelines"
 $evidenceDir = Join-Path $guidelinesDir "Evidence"
@@ -161,7 +181,7 @@ function Set-GeneratedBlock {
     }
 
     [System.IO.File]::WriteAllText($Path, $newText, (New-Object System.Text.UTF8Encoding($hasBom)))
-    Write-Host "Updated generated block: $Path" -ForegroundColor Cyan
+    Write-Step "Updated generated block: $Path"
 }
 
 # 'Coding - Deployed WebAPI.md' -> 'coding-deployed-webapi'
@@ -278,7 +298,7 @@ $claudeFile = Join-Path $baseDir "CLAUDE.md"
 if (Test-Path $claudeFile) {
     Set-GeneratedBlock -Path $claudeFile -Lines $routingLines
 } else {
-    Write-Host "Workspace CLAUDE.md not found - skipping its routing table." -ForegroundColor DarkGray
+    Write-Step "Workspace CLAUDE.md not found - skipping its routing table." "DarkGray"
 }
 
 # Workflow skills for Claude Code live in the workspace root (which is no repository)
@@ -306,7 +326,7 @@ if (-not $ignoreText.Contains("/DiGi.*/.agents/")) {
         $ignoreText += "`n"
     }
     [System.IO.File]::WriteAllText($ignoreFile, $ignoreText + ($ignoreLines -join "`n") + "`n", (New-Object System.Text.UTF8Encoding($false)))
-    Write-Host "Updated search ignore file: $ignoreFile" -ForegroundColor Cyan
+    Write-Step "Updated search ignore file: $ignoreFile"
 }
 
 # Refresh the external machine-global AGENTS.md, if one is configured
@@ -326,11 +346,11 @@ if (Test-Path $confPath) {
 }
 
 if ($globalAgentsPath -eq "") {
-    Write-Host "GLOBAL_AGENTS_FILE is not configured in 'user files/Directories.conf' - skipping global AGENTS.md." -ForegroundColor DarkGray
+    Write-Step "GLOBAL_AGENTS_FILE is not configured in 'user files/Directories.conf' - skipping global AGENTS.md." "DarkGray"
 } elseif (-not (Test-Path $globalAgentsPath)) {
     Write-Warning "Global AGENTS.md not found at: $globalAgentsPath"
 } else {
-    Write-Host "Updating global AGENTS.md: $globalAgentsPath" -ForegroundColor Yellow
+    Write-Step "Updating global AGENTS.md: $globalAgentsPath" "Yellow"
 
     $headerLines = @()
     foreach ($line in Get-Content $globalAgentsPath) {
@@ -346,10 +366,18 @@ if ($globalAgentsPath -eq "") {
     }
 
     Write-TextFile -Path $globalAgentsPath -Text (($headerLines -join "`n") + "`n`n" + ($compiledSections -join "`n`n---`n`n"))
-    Write-Host "Global AGENTS.md updated successfully." -ForegroundColor Green
+    Write-Step "Global AGENTS.md updated successfully." "Green"
 }
 
 $referenceAgentsText = [System.IO.File]::ReadAllText($referenceAgentsFile)
+
+# A message file, so a multi-line message (body, trailers) reaches git intact
+$messageFile = Join-Path ([System.IO.Path]::GetTempPath()) ("UpdateAgents-" + [guid]::NewGuid().ToString("N") + ".txt")
+[System.IO.File]::WriteAllText($messageFile, ($Message -replace "`r", "").TrimEnd("`n") + "`n", (New-Object System.Text.UTF8Encoding($false)))
+
+$committedRepositories = @()
+$changedRepositories = @()
+$failedRepositories = @()
 
 foreach ($dir in $targetDirectories) {
     $dirPath = $dir.FullName
@@ -357,7 +385,7 @@ foreach ($dir in $targetDirectories) {
     $agentsDir = Join-Path $dirPath ".agents"
     $skillsDir = Join-Path $agentsDir "skills"
 
-    Write-Host "Processing repository: $dirName" -ForegroundColor Cyan
+    Write-Step "Processing repository: $dirName"
 
     if (-not (Test-Path $agentsDir)) {
         New-Item -ItemType Directory -Path $agentsDir -Force | Out-Null
@@ -365,7 +393,7 @@ foreach ($dir in $targetDirectories) {
 
     # Clean up legacy folders directly under .agents that are not 'skills'
     Get-ChildItem -Path $agentsDir -Directory | Where-Object { $_.Name -ne "skills" } | ForEach-Object {
-        Write-Host "    Cleaning up legacy folder: $($_.Name)" -ForegroundColor DarkGray
+        Write-Step "    Cleaning up legacy folder: $($_.Name)" "DarkGray"
         Remove-Item $_.FullName -Recurse -Force
     }
 
@@ -427,10 +455,6 @@ foreach ($dir in $targetDirectories) {
         Write-TextFile -Path (Join-Path $skillFolder "SKILL.md") -Text ([System.IO.File]::ReadAllText((Join-Path $workflowSkill.FullName "SKILL.md")))
     }
 
-    if ($NoCommit) {
-        continue
-    }
-
     $gitDir = Join-Path $dirPath ".git"
     if (-not (Test-Path $gitDir)) {
         continue
@@ -438,16 +462,47 @@ foreach ($dir in $targetDirectories) {
 
     Push-Location $dirPath
     $status = git status --porcelain .agents
-    if ($status) {
-        Write-Host "    Committing updated rules and skills in: $dirName" -ForegroundColor Cyan
+    if (-not $status) {
+        Write-Step "    No changes in .agents for: $dirName" "Gray"
+    } elseif ($NoCommit) {
+        $changedRepositories += $dirName
+        Write-Step "    .agents changed (not committed) in: $dirName" "Yellow"
+    } else {
+        Write-Step "    Committing updated rules and skills in: $dirName"
         # '-c core.autocrlf=false' keeps the CRLF bytes in the committed blob (repo convention)
         # and avoids a whole-file line-ending diff when the machine has core.autocrlf=true.
         git -c core.autocrlf=false add .agents
-        git commit -m $Message | Out-Null
-    } else {
-        Write-Host "    No changes in .agents for: $dirName" -ForegroundColor Gray
+        git commit -F $messageFile | Out-Null
+        if ($LASTEXITCODE -eq 0) {
+            $committedRepositories += $dirName
+        } else {
+            $failedRepositories += $dirName
+            Write-Host "    Commit failed in: $dirName (git exit $LASTEXITCODE)" -ForegroundColor Red
+        }
     }
     Pop-Location
 }
 
-Write-Host "`nSynchronization complete!" -ForegroundColor Green
+Remove-Item $messageFile -Force -ErrorAction SilentlyContinue
+
+if ($Summary) {
+    if ($committedRepositories.Count -gt 0) {
+        Write-Host "committed: $($committedRepositories -join ', ')" -ForegroundColor Cyan
+    }
+    if ($changedRepositories.Count -gt 0) {
+        Write-Host "changed, not committed: $($changedRepositories -join ', ')" -ForegroundColor Yellow
+    }
+    $unchangedCount = $targetDirectories.Count - $committedRepositories.Count - $changedRepositories.Count - $failedRepositories.Count
+    $color = "Green"
+    if ($failedRepositories.Count -gt 0) {
+        $color = "Red"
+    }
+    Write-Host ("UpdateAgents: {0} repositories, {1} committed, {2} changed uncommitted, {3} unchanged, {4} failed." -f $targetDirectories.Count, $committedRepositories.Count, $changedRepositories.Count, $unchangedCount, $failedRepositories.Count) -ForegroundColor $color
+} else {
+    Write-Host "`nSynchronization complete!" -ForegroundColor Green
+}
+
+if ($failedRepositories.Count -gt 0) {
+    exit 1
+}
+exit 0

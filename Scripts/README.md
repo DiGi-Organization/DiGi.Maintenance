@@ -73,6 +73,24 @@ PowerShell -NoProfile -ExecutionPolicy Bypass -File ".\MeasureAgentContext.ps1"
 # section of the base version may be lost (it may move to the guideline's Evidence file or another guideline)
 PowerShell -NoProfile -ExecutionPolicy Bypass -File ".\CheckGuidelineLossless.ps1" -BaseRef HEAD
 PowerShell -NoProfile -ExecutionPolicy Bypass -File ".\CheckGuidelineLossless.ps1" -BaseRef HEAD -Name "Coding - General.md" -Detail
+
+# Everything to start on one issue: labels it lacks, blocked by / blocking with states, startable, body, last comments
+# (native gh output decoded as UTF-8, so no mojibake); -Comments 0|N|-1, -NoBody, -Json
+PowerShell -NoProfile -ExecutionPolicy Bypass -File ".\IssueContext.ps1" "DiGi.GIS.PostgreSQL#171"
+
+# Is the deployed WebAPI current? One line per repository with code commits after its build (by build stamp, or by
+# the built commit hash with the diagnostics key), a version differing from Directory.Build.props, or dirty files
+PowerShell -NoProfile -ExecutionPolicy Bypass -File ".\CheckDeployed.ps1"
+PowerShell -NoProfile -ExecutionPolicy Bypass -File ".\CheckDeployed.ps1" -Repo "DiGi.GIS.PostgreSQL"
+```
+
+### Write GitHub Issues (`IssueWrite.ps1`)
+Creates, comments on, closes and links issues with the mandatory checks built in (`GitHub - Issues.md`): `Create` requires one `type:`, `priority:` and `ai:` value and assigns `ZiolkowskiJakub`; every body comes from a file, must be valid UTF-8 without mojibake, is normalised to LF and sent as a JSON payload (no shell quoting); dependencies (`-BlockedBy`) are set by issue id and verified with the blocker's `blocking` list; `Close` warns about open blockers and lists each dependent it unblocks. `-WhatIf` prints the plan without writing. Exit 2 = invalid invocation.
+```powershell
+PowerShell -NoProfile -ExecutionPolicy Bypass -File ".\IssueWrite.ps1" Create -Repo "DiGi.Core" -Title "Title" -BodyFile "C:\path\body.md" -Type bug -Priority high -Ai standard -BlockedBy "DiGi.Core#5"
+PowerShell -NoProfile -ExecutionPolicy Bypass -File ".\IssueWrite.ps1" Comment -Issue "DiGi.Core#7" -BodyFile "C:\path\comment.md"
+PowerShell -NoProfile -ExecutionPolicy Bypass -File ".\IssueWrite.ps1" Close -Issue "DiGi.Core#7" -BodyFile "C:\path\resolution.md"
+PowerShell -NoProfile -ExecutionPolicy Bypass -File ".\IssueWrite.ps1" Block -Issue "DiGi.GLTF#1" -BlockedBy "DiGi.Analytical#3"
 ```
 
 ### Local Model Server (LM Studio)
@@ -181,9 +199,10 @@ PowerShell -ExecutionPolicy Bypass -File ".\CommitAllRepos.ps1" -Message "Update
 ```
 
 ### Push All Repositories
-Pushes commits across all DiGi repositories, including `templates/DiGi.Template`.
+Pushes commits across all DiGi repositories, including `templates/DiGi.Template`. `-Summary` skips repositories with nothing ahead of their upstream, captures git's output and prints one line per pushed or failed repository plus a count line (exit 1 when a push failed).
 ```powershell
 PowerShell -ExecutionPolicy Bypass -File ".\PushAllRepos.ps1"
+PowerShell -NoProfile -ExecutionPolicy Bypass -File ".\PushAllRepos.ps1" -Summary
 ```
 
 ### Commit and Push Current Branch
@@ -214,6 +233,17 @@ PowerShell -ExecutionPolicy Bypass -File ".\UpdateAgents.ps1" -NoCommit
 
 # Refresh the generated blocks and one repository only (an unknown name exits with code 2)
 PowerShell -ExecutionPolicy Bypass -File ".\UpdateAgents.ps1" -Repo "DiGi.Maintenance"
+
+# Compact: only the repositories whose .agents changed, then one count line (exit 1 when a commit failed)
+PowerShell -NoProfile -ExecutionPolicy Bypass -File ".\UpdateAgents.ps1" -Summary
+```
+`-Message` may span lines (body, `Co-Authored-By:` trailers) when the script is called in-process; it is committed through a message file.
+
+### Publish an AI Guidelines Change (`PublishGuidelines.ps1`)
+The whole propagation of an edited guideline in one run (`Maintenance - AI Guidelines Propagation.md` §3-§4): lossless check of every modified guideline, no CR byte in a changed source, generated blocks refreshed, the sources (`documentation/AI Guidelines`, `files/skills`, `files/README - Coding Guidelines.md`) committed with the given message, `UpdateAgents.ps1 -Summary` in every repository with a sync message citing the source commit and repeating its trailers, `.agents` verified clean everywhere, an optional push, and the always-loaded context before -> after. Refuses when anything else is staged in DiGi.Maintenance, and stops on a removed or renamed guideline (manual flow). `-WhatIf` runs the checks only.
+```powershell
+PowerShell -NoProfile -ExecutionPolicy Bypass -File ".\PublishGuidelines.ps1" -WhatIf
+PowerShell -NoProfile -ExecutionPolicy Bypass -File ".\PublishGuidelines.ps1" -MessageFile "C:\path\message.txt" -Push
 ```
 
 ### Update Solution READMEs
