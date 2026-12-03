@@ -44,7 +44,7 @@ here. Files are **read on demand**, one per task; each becomes a generated skill
 | File | Read when |
 |------|-----------|
 | [GitHub - Branches and Commits.md](GitHub%20-%20Branches%20and%20Commits.md) | Before the first edit and every commit - commit on the active version branch (no branch, worktree or PR unless asked), pre-commit sweep, push and release only when asked. |
-| [GitHub - Issues.md](GitHub%20-%20Issues.md) | Creating, commenting on, filtering or closing GitHub issues - --body-file encoding, mandatory labels and assignee ZiolkowskiJakub, verified premises, FilterIssues.ps1, blocked_by. |
+| [GitHub - Issues.md](GitHub%20-%20Issues.md) | Creating, commenting on, filtering or closing GitHub issues - --body-file encoding, mandatory labels and assignee ZiolkowskiJakub, verified premises, FilterIssues/IssueContext/IssueWrite.ps1, blocked_by. |
 | [GitHub - Labels.md](GitHub%20-%20Labels.md) | Applying or syncing GitHub labels or choosing an issue's 'ai: *' tier - the 21-label taxonomy, tier criteria, SyncLabelsAllRepos.ps1. |
 | [GitHub - Sub-Issues.md](GitHub%20-%20Sub-Issues.md) | Splitting a feature into sub-issues - a tracking issue plus one self-contained sub-issue per repository, sibling order as blocked_by. |
 | [GitHub - Workspace Setup.md](GitHub%20-%20Workspace%20Setup.md) | Setting up a machine or changing the folder layout - one folder per owner, SetupWorkspace.ps1, restoring user files, AI-app root files, WIKI_SYNC_PAT. |

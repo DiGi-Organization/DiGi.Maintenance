@@ -6,7 +6,7 @@ Read this first; open a section only when its line applies to the task.
 - Never read a body into a PowerShell variable or pipeline — edit through a standalone `.py` script; recover a corrupted body from `userContentEdits` (§1).
 - Verify the issue's premises against the code before implementing it; correct a wrong claim in a comment with the evidence; after a design change, comment on every open issue written against the old design (§2).
 - Close with a resolution comment (commits, summary, facts, live verification); production runs are a follow-up issue with a `blocked_by` dependency (§3).
-- List and read issues with `FilterIssues.ps1` (1–2 lines per issue) (§4).
+- List issues with `FilterIssues.ps1` (1–2 lines per issue); start work on one with `IssueContext.ps1` (body, comments, dependencies, startable, missing labels); write with `IssueWrite.ps1` (Create/Comment/Close/Block — labels, assignee, UTF-8/LF body check, verified dependencies) (§4).
 - Blocking = a GitHub issue dependency, set when the blocker is filed and verified with the `blocking` GET; a blocked issue is not started; closing a blocker does not close dependents (§5).
 
 ## 1. Writing bodies through `gh` — files only, UTF-8, LF
@@ -103,7 +103,20 @@ PowerShell -ExecutionPolicy Bypass -File "DiGi.Maintenance/Scripts/FilterIssues.
 PowerShell -ExecutionPolicy Bypass -File "DiGi.Maintenance/Scripts/FilterIssues.ps1" -Labels "critical" -Json
 ```
 Shorthands: `high` → `priority: high`, `standard` → `ai: standard`, `bug` → `type: bug`, `in-progress`/`parked` →
-`status: …`. It does not show dependencies yet (§5).
+`status: …`. It does not show dependencies yet (§5) — `IssueContext.ps1` does.
+
+**One issue, then writes — `IssueContext.ps1` / `IssueWrite.ps1`** (from `DiGi.Maintenance/Scripts`; `-Repo` takes a bare
+name, `<repo>#<n>` works positionally):
+```powershell
+.\IssueContext.ps1 "DiGi.GIS.PostgreSQL#171"            # metadata, missing labels, blocked by/blocking + states, startable, body, last 5 comments (UTF-8 intact)
+.\IssueWrite.ps1 Create -Repo "DiGi.Core" -Title "<Title>" -BodyFile <path> -Type bug -Priority high -Ai standard -BlockedBy "DiGi.Core#5"
+.\IssueWrite.ps1 Comment -Issue "DiGi.Core#7" -BodyFile <path>
+.\IssueWrite.ps1 Close -Issue "DiGi.Core#7" -BodyFile <resolution.md>   # warns on open blockers, lists each dependent it unblocks
+.\IssueWrite.ps1 Block -Issue "DiGi.GLTF#1" -BlockedBy "DiGi.Analytical#3"   # sets and verifies with the blocking GET
+```
+`IssueWrite.ps1` rejects a body that is not valid UTF-8 or carries mojibake, normalises BOM/CRLF/`\r\r\n` to LF, sends
+it as a JSON payload (no shell quoting), adds assignee `ZiolkowskiJakub` and verifies every dependency (§1, §5);
+`-WhatIf` prints the plan. It does not edit an existing body — that stays the §1 `.py` route.
 
 ## 5. Blocking relationships — GitHub issue dependencies (mandatory)
 When an issue cannot complete until another lands, record a **dependency** ("blocked by"/"blocking"), not only prose. It

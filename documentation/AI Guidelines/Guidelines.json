@@ -155,8 +155,8 @@
     {
       "file": "GitHub - Issues.md",
       "category": "GitHub & Wiki",
-      "description": "Use when creating, commenting on, filtering or closing GitHub issues - --body-file encoding, mandatory labels and assignee ZiolkowskiJakub, verified premises, FilterIssues.ps1, blocked_by.",
-      "route": "Create/filter/comment/close issues (`FilterIssues.ps1`; mandatory Type + Priority + `ai:` labels, assignee `ZiolkowskiJakub`; **blocking = issue dependencies** — a blocked issue is not started)"
+      "description": "Use when creating, commenting on, filtering or closing GitHub issues - --body-file encoding, mandatory labels and assignee ZiolkowskiJakub, verified premises, FilterIssues/IssueContext/IssueWrite.ps1, blocked_by.",
+      "route": "Create/filter/comment/close issues (`FilterIssues`/`IssueContext`/`IssueWrite.ps1`; mandatory Type + Priority + `ai:` labels, assignee `ZiolkowskiJakub`; **blocking = issue dependencies** — a blocked issue is not started)"
     },
     {
       "file": "GitHub - Labels.md",
