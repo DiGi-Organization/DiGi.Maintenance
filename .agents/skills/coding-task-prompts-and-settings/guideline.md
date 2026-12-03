@@ -40,7 +40,8 @@ methods, what each path refuses, and the facts that prove it.
   and sorts the list (by code, then id - pieces of a multi-part county share code and name) and applies the selection
   **by id**, never by reference (`Coding - GIS Administrative Data.md`).
 - **Buttons:** in the footer - its own row, its own pinned row below a `ScrollViewer`, or column 0 of the footer grid
-  beside the progress bar:
+  (a deferred-loading progress bar goes in its own row below, never in that column - `Coding - WPF Deferred
+  Loading.md` §2.3):
   ```xml
   <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="5,5,5,5">
       <Button x:Name="Button_ImportSettings" Content="Import settings..." Width="110" Height="23" Click="Button_ImportSettings_Click"
