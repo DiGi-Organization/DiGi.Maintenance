@@ -3,6 +3,16 @@
 > [!IMPORTANT]
 > Relative paths and `%USERPROFILE%`-style placeholders only — never an absolute user path.
 
+## Checklist
+Read this first; open a section only when its line applies.
+- One folder per GitHub owner under the GitHub root; DiGi repositories stay siblings (relative `HintPath`s); outside `DiGi\` reach DiGi through the GitHub root (§1).
+- The root `DiGi\` holds only AI-app files and shared clones, in no repository — cloning does not restore them; reports go in a repository's `user files/` (§1, §2.5).
+- New machine: `gh` in both organizations, `pwsh`; `SetupWorkspace.ps1 -WhatIf`, then without; newest version branch everywhere (§2.1–2.2).
+- Restore `user files/` with `CopyUserFiles.ps1 -Reverse` or from the per-repository table; build with `BuildAll.ps1`; check (§2.3–2.4, §2.6).
+- Claude Code memory is keyed by the launch folder — start sessions in `DiGi\` (§2.5).
+- A machine still on the pre-2026-10-14 layout (`GitHub\DigiProject\DiGi.*`): migration steps (§3).
+- Wiki pushes failing: one organization secret `WIKI_SYNC_PAT`, renewed with `SetSecretsAllRepos.ps1 -FromClipboard`; a wiki exists only after its first page (§4).
+
 ## 1. One folder per GitHub owner
 Every repository lives in the folder named after its owner, directly under the GitHub root (typically
 `%USERPROFILE%\GitHub`):
@@ -88,7 +98,8 @@ Copy the root files from the old machine or a backup: `CLAUDE.md`, `AGENTS.md`, 
 - **Claude Code:** start sessions in `DiGi\` so `CLAUDE.md` and `.claude/` load. Memory and history are keyed by the launch
   folder — `%USERPROFILE%\.claude\projects\<key>\`, the path with every `:`, `\` and `.` turned into `-`
   (`GitHub\DiGi` → `C--Users-<user>-GitHub-DiGi`); copy those folders to keep them.
-- **OpenCode:** `opencode.jsonc` loads `CLAUDE.md` and `DiGi.Maintenance/.agents/AGENTS.md`.
+- **OpenCode:** `opencode.jsonc` loads `CLAUDE.md` (not `DiGi.Maintenance/.agents/AGENTS.md`) and discovers the skills
+  in `DiGi.Maintenance/.agents/skills/`.
 - `.agents/` in every repository is generated (`UpdateAgents.ps1`) and committed — it arrives with the clone.
 
 ### 2.6 Check

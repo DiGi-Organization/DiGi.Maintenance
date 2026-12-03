@@ -6,6 +6,16 @@ generated file is always wrong (it is deleted and regenerated). A new, renamed o
 the source, its `Guidelines.json` entry and the hand-written targets (§2) are updated and the generator has run once.
 History of the five hand-synced targets this replaced: [Evidence](Evidence/Maintenance%20-%20AI%20Guidelines%20Propagation.md).
 
+## Checklist
+Read this first; open a section only when its line applies to the change.
+- One file per task trigger; stable `§n` anchors (grep before renumbering); relative paths; UTF-8 no BOM, stored LF (§1.1–1.4).
+- Content: rule, one-clause why, symptom, detection, one example; one canonical home per rule, elsewhere a pointer (§1.5–1.6).
+- Files above ~8 KB open with `## Checklist`; paragraph-sized incidents go to `Evidence/<same name>.md` (§1.7–1.8).
+- Prove every edit lossless with `CheckGuidelineLossless.ps1`; retire a fact into Evidence, never delete it (§1.9).
+- New, renamed or removed file: `Guidelines.json` entry (`description` = `Use when …`, one line; `route`) and the hand-written targets — never edit a generated block (§2).
+- Every description is paid by every session: task first, a few traps, no tail (§2).
+- Regenerate once, deciding `-NoCommit` before the run; neither script pushes (§3). Verify and measure (§4).
+
 ## 1. Authoring
 1. **One file per task trigger**, `Category - Topic.md` (or `Category.md`). Split task-specific bulk out of a frequently
    loaded file, merge small files that are always loaded together. The skill name is derived by `UpdateAgents.ps1`: lower
