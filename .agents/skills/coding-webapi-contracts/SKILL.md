@@ -1,6 +1,6 @@
 ---
 name: coding-webapi-contracts
-description: "Use when changing a WebAPI route, parameter, controller or extension, or writing its HTTP client - silent parameter renames, omitted parameters, enums on the wire, failure statuses never read as empty, timeouts, one public constructor, Content(...) not Ok(x)."
+description: "Use when changing a WebAPI route, parameter, controller or extension, or writing its HTTP client - silent renames, omitted parameters, failure statuses, Content(...) not Ok(x)."
 ---
 
 # Coding — WebAPI Contracts (Controllers and Their HTTP Clients)

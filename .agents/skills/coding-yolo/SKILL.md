@@ -1,6 +1,6 @@
 ---
 name: coding-yolo
-description: "Use when working on the YOLO Year Built detector - model.pt resolution and SHA-256, training data and scratch outside the workspace, chunked scratch, allowlisted runner deploy."
+description: "Use when working on the YOLO Year Built detector - model.pt SHA-256, training data and scratch outside the workspace, allowlisted runner deploy."
 ---
 
 # AI Guidelines: YOLO Year Built Detector — Runner, Training & Deployment

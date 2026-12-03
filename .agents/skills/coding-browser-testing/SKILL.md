@@ -1,6 +1,6 @@
 ---
 name: coding-browser-testing
-description: "Use when verifying interactive front-end behaviour in a real browser - Playwright, toggles, drag-resize, keyboard, localStorage, phone layouts, rendered output by screenshot statistics; host shell only."
+description: "Use when verifying front-end behaviour or rendered output in a real browser - Playwright, phone layouts, screenshot statistics; host shell only."
 ---
 
 # AI Guidelines: Browser Testing (Interactive DoD)

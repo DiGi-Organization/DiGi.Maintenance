@@ -1,6 +1,6 @@
 ---
 name: coding-background-tasks
-description: "Use when writing a tray-application background task (DiGi.GIS.PostgreSQL.UI) - ReportableBackgroundTask<long>, Error log before return false, UI<Task> dialogs on a copy, Create.VisualBackgroundTasks registration, post tasks."
+description: "Use when writing a tray background task (DiGi.GIS.PostgreSQL.UI) - ReportableBackgroundTask<long>, Error log before return false, UI<Task> dialogs on a copy, registration."
 ---
 
 # AI Guidelines: Background Tasks (server tasks, tray wrappers, post tasks)

@@ -1,6 +1,6 @@
 ---
 name: github-wiki
-description: "Use when editing a GitHub wiki page or Home.md - wiki clones under DiGi/wiki, generated API pages never hand-edited, linking every page from Home, SyncWiki.ps1 parser rules."
+description: "Use when editing a GitHub wiki page or Home.md - clones under DiGi/wiki, generated API pages never hand-edited, every page linked from Home, SyncWiki.ps1."
 ---
 
 # AI Guidelines: GitHub Wiki Pages

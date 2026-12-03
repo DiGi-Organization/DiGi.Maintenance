@@ -1,6 +1,6 @@
 ---
 name: coding-laya
-description: "Use when working on the Laya decision model - checkpoint identity by DirectorySHA256, fine-tune and calibrate, LAYA_MODELS_DIRECTORY and DeployLaya.ps1, host venv outside the synced directory."
+description: "Use when working on the Laya decision model - DirectorySHA256 checkpoint identity, fine-tune and calibrate, LAYA_MODELS_DIRECTORY, DeployLaya.ps1, host venv."
 ---
 
 # AI Guidelines: Laya Decision Model — Runner, Training & Deployment

@@ -1,6 +1,6 @@
 ---
 name: coding-host-dependencies
-description: "Use when adding a NuGet package, when a host throws FileNotFoundException or returns a partial result, or on CS0012/CS0246 walls - HintPath drops transitive packages, stale deps.json, CheckHostDependencies.ps1, rebuilding consumers."
+description: "Use when adding a NuGet package, or a host throws FileNotFoundException, returns a partial result or hits CS0012/CS0246 - HintPath drops transitive packages, stale deps.json."
 ---
 
 # AI Guidelines: Host Dependencies — `HintPath` Opacity

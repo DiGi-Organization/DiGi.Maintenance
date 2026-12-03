@@ -1,6 +1,6 @@
 ---
 name: coding-wpf-deferred-loading
-description: "Use when a WPF window or dialog needs slow data, or when checking WPF layout without its host - open at once, background read, progress bar, cancel on Closed, null means unknown, STA facts, off-screen render harness."
+description: "Use when a WPF window needs slow data, or its layout must be checked without the host - open at once, background read, cancel on Closed, STA facts, off-screen render."
 ---
 
 # AI Guidelines: WPF Deferred Loading (slow data in a window or dialog) & WPF Test Harnesses

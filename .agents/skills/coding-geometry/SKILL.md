@@ -1,6 +1,6 @@
 ---
 name: coding-geometry
-description: "Use when orienting, closing, triangulating, hashing or sweeping DiGi.Geometry/DiGi.Solar geometry - SunDirection points away from the sun, Vector3D.Unit never null, IsClosed not monotonic, sub-tolerance corners, hash keys."
+description: "Use when orienting, closing, triangulating, hashing or sweeping DiGi.Geometry/DiGi.Solar geometry - SunDirection points away from the sun, Vector3D.Unit never null, IsClosed not monotonic."
 ---
 
 # AI Guidelines: Geometry & Solar Conventions (`DiGi.Geometry`, `DiGi.Solar`)

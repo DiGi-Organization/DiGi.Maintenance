@@ -1,6 +1,6 @@
 ---
 name: coding-automatic-tests
-description: "Use when writing xUnit facts - Facts layout, fixtures in DiGi.Test/files, build the library before dotnet test, Short/Medium/Long attributes, reproduce-first, guards that can fail, database facts on *_Test.conf."
+description: "Use when writing xUnit facts - fixtures in DiGi.Test/files, build the library before dotnet test, Short/Medium/Long attributes, reproduce-first, *_Test.conf databases."
 ---
 
 # AI Guidelines: Automatic Tests (xUnit)

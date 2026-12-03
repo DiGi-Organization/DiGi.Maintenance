@@ -1,6 +1,6 @@
 ---
 name: coding-serialization
-description: "Use when creating or changing a SerializableObject or *Options type, or debugging a JSON round trip - three constructors, [JsonInclude] fields, DateTimeOffset, serializer traps, SerializationCheck plus copy-constructor facts."
+description: "Use when creating or changing a SerializableObject or *Options type, or debugging a JSON round trip - three constructors, [JsonInclude] fields, Clone overrides, SerializationCheck plus copy facts."
 ---
 
 # AI Guidelines: Serialization (`SerializableObject` / `ISerializableObject`)

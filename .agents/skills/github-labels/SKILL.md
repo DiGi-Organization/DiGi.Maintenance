@@ -1,6 +1,6 @@
 ---
 name: github-labels
-description: "Use when applying or syncing GitHub labels or choosing an issue's mandatory 'ai: *' tier - the 21-label taxonomy, tier criteria, SyncLabelsAllRepos.ps1."
+description: "Use when applying or syncing GitHub labels or choosing an issue's 'ai: *' tier - the 21-label taxonomy, tier criteria, SyncLabelsAllRepos.ps1."
 ---
 
 # AI Guidelines: GitHub Labels & AI Complexity Tier

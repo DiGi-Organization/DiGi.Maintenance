@@ -1,6 +1,6 @@
 ---
 name: coding-grasshopper
-description: "Use when writing a Grasshopper/Rhino component (DiGi.*.Rhino) - fixed ComponentGuid, name-based parameter lookup, Goo/Param pairs, Inspect, .gha project setup."
+description: "Use when writing a Grasshopper/Rhino component (DiGi.*.Rhino) - fixed ComponentGuid, name-based parameter lookup, Goo/Param pairs, .gha setup."
 ---
 
 # AI Guidelines: Grasshopper / Rhino Plug-ins (`DiGi.*.Rhino`)

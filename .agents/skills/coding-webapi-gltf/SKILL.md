@@ -1,6 +1,6 @@
 ---
 name: coding-webapi-gltf
-description: "Use when building a Web API on the DiGi.GLTF 3D framework - IGLTFNodeConverter in WORLD coordinates, batched payloads, gltf-viewer-core.js edited only in its owner, what the payload does not carry."
+description: "Use when building a Web API on DiGi.GLTF - IGLTFNodeConverter in WORLD coordinates, batched payloads, gltf-viewer-core.js edited only in its owner."
 ---
 
 # Coding — WebAPI glTF

@@ -1,6 +1,6 @@
 ---
 name: coding-postgresql
-description: "Use when writing Npgsql/PostgreSQL code - NULLS NOT DISTINCT keys, batching, forwarded timeouts and tokens, partition pruning, disposal, whitelisted identifiers, production only through the API, *_Test.conf databases."
+description: "Use when writing Npgsql/PostgreSQL code - NULLS NOT DISTINCT keys, batching, forwarded timeouts and tokens, partition pruning, whitelisted identifiers, *_Test.conf databases."
 ---
 
 # AI Guidelines: PostgreSQL & Npgsql

@@ -1,6 +1,6 @@
 ---
 name: github-sub-issues
-description: "Use when splitting a feature into sub-issues - a tracking issue with the shared spec plus one self-contained sub-issue per repository, sibling order as blocked_by."
+description: "Use when splitting a feature into sub-issues - a tracking issue plus one self-contained sub-issue per repository, sibling order as blocked_by."
 ---
 
 # AI Guidelines: GitHub Sub-Issues (Tracking-Issue Pattern)

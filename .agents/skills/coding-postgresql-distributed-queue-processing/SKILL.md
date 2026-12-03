@@ -1,6 +1,6 @@
 ---
 name: coding-postgresql-distributed-queue-processing
-description: "Use when designing or maintaining a claim/acknowledge update queue in PostgreSQL - FOR UPDATE SKIP LOCKED, attempts and poison-row retirement, lease vs batch time, ownership, observation vs coverage."
+description: "Use when designing or maintaining a PostgreSQL claim/acknowledge update queue - SKIP LOCKED, attempts and poison rows, lease vs batch time, observation vs coverage."
 ---
 
 # AI Guidelines: PostgreSQL Distributed Queue Processing

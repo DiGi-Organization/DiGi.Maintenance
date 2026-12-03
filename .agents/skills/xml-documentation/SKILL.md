@@ -1,6 +1,6 @@
 ---
 name: xml-documentation
-description: "Use when reading a public API (documentation/API before .cs) or adding or auditing XML doc comments - every public member, params in signature order, one summary, no docs on partial declarations."
+description: "Use when reading a public API (documentation/API before .cs) or writing XML doc comments - every public member, params in signature order, one summary."
 ---
 
 # AI Guidelines: XML Documentation & Generated API Docs

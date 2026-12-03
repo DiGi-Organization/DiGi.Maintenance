@@ -1,6 +1,6 @@
 ---
 name: github-issues
-description: "Use when creating, editing, commenting on, filtering or closing GitHub issues - --body-file encoding traps, mandatory labels and assignee ZiolkowskiJakub, verifying premises, resolution comments, FilterIssues.ps1, blocked_by dependencies."
+description: "Use when creating, commenting on, filtering or closing GitHub issues - --body-file encoding, mandatory labels and assignee ZiolkowskiJakub, verified premises, FilterIssues.ps1, blocked_by."
 ---
 
 # AI Guidelines: GitHub Issues & Comments

@@ -1,6 +1,6 @@
 ---
 name: maintenance-local-model-server
-description: "Use when delegating work to a local LM Studio model or sizing a sub-agent task - client limit under server context, one slot (shared KV pool), per-model defaults, server-side thinking budget, task budgets, LocalModelServer.ps1 preflight, no endpoints or prompts published."
+description: "Use when delegating to a local LM Studio model or sizing a sub-agent task - client limit under server context, one slot, thinking budget, LocalModelServer.ps1 preflight."
 ---
 
 # AI Guidelines: Local Model Server — LM Studio for Agent and Sub-Agent Work

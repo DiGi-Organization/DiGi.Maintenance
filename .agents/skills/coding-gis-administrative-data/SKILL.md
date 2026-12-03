@@ -1,6 +1,6 @@
 ---
 name: coding-gis-administrative-data
-description: "Use when touching administrative_areal_2d, building_2d or anything keyed by a county code or id - a code is not a key (406 parts for 380 counties), fallbackByReference, sibling-part pruning, the Subdivision layer."
+description: "Use when touching administrative_areal_2d, building_2d or anything keyed by a county code or id - a code is not a key (406 parts, 380 counties), fallbackByReference, Subdivision layer."
 ---
 
 # AI Guidelines: GIS Administrative Data (`administrative_areal_2d` & county keying)

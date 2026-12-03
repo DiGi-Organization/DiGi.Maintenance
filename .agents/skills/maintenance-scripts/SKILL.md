@@ -1,6 +1,6 @@
 ---
 name: maintenance-scripts
-description: "Use when running or writing DiGi.Maintenance scripts or making scripted edits - context scripts first, conf keys, *AllRepos sweeps and the -NoCommit trap, BuildAll order, deploy, editing bytes not lines, line endings."
+description: "Use when running or writing DiGi.Maintenance scripts or scripted edits - context scripts first, conf keys, *AllRepos sweeps and the -NoCommit trap, BuildAll order, line endings."
 ---
 
 # AI Guidelines: Maintenance Scripts, Workspace Operations & Scripted Edits

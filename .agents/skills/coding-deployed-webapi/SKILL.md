@@ -1,6 +1,6 @@
 ---
 name: coding-deployed-webapi
-description: "Use when checking a change against api.digiproject.uk or deciding which server runs what - per-prefix Swagger, deployed build lag, sequential querying, cold-partition timeouts, where each log lives, the reverse proxy in front of every host. Manual curl only."
+description: "Use when checking a change against api.digiproject.uk or deciding which server runs what - per-prefix Swagger, build lag, cold-partition timeouts, log locations; manual curl only."
 ---
 
 # Coding — Deployed WebAPI (Live Endpoint Testing)

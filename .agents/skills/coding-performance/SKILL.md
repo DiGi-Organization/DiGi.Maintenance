@@ -1,6 +1,6 @@
 ---
 name: coding-performance
-description: "Use when optimizing or measuring code - no caching unless allowed, isolated benchmark facts with warm-up, A/B on the intended binary, parity tests, the wiki Benchmark.md page."
+description: "Use when optimizing or measuring code - no caching unless allowed, isolated warmed-up benchmark facts, A/B on the intended binary, parity tests, wiki Benchmark.md."
 ---
 
 # AI Guidelines: Performance — Optimizing, Benchmarks, Parity, Publishing Figures

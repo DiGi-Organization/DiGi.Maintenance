@@ -1,6 +1,6 @@
 ---
 name: coding-computesharp
-description: "Use when writing or changing a ComputeSharp IComputeShader - constant buffer layout, odd root constants with odd resources corrupt doubles on NVIDIA, layout guard and parity facts."
+description: "Use when writing or changing a ComputeSharp IComputeShader - odd root constants with odd resources corrupt doubles on NVIDIA, layout guard and parity facts."
 ---
 
 # AI Guidelines: ComputeSharp Compute Shaders

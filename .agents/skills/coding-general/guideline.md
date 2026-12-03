@@ -1,10 +1,8 @@
 # AI Guidelines: C# General Coding Standards & Architecture
 
-Applies to every C# change. Task-specific detail lives in its own file: serialization (`Coding - Serialization.md`),
-NuGet / `HintPath` host dependencies and build errors (`Coding - Host Dependencies.md`), project and `.editorconfig`
-setup (`Coding - Project Setup.md`), optimizing and benchmarks (`Coding - Performance.md`). Section and rule numbers are
-stable — moved items keep a pointer. Incidents and measurements behind the rules:
-[Evidence](evidence.md) (read only when a rule is disputed or being changed).
+Applies to every C# change; detail lives in `Coding - Serialization.md`, `Coding - Host Dependencies.md` (NuGet /
+`HintPath`), `Coding - Project Setup.md` (`.editorconfig`) and `Coding - Performance.md`. Numbers are stable — moved
+items keep a pointer. Incidents: [Evidence](evidence.md) (only when a rule is disputed or changed).
 
 ## Checklist
 Read this first; open a section only when its line applies to the change.

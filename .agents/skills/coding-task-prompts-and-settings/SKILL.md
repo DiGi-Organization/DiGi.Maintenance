@@ -1,6 +1,6 @@
 ---
 name: coding-task-prompts-and-settings
-description: "Use when adding or changing a tray task prompt (options) window or its Import/Export settings buttons - SetControls/TryReadOptions/TryGetOptions/TryReadSettings split, lenient export vs the OK gate, empty-scope rules, SettingsRoundTrip/Refusals facts, footer layout."
+description: "Use when adding or changing a tray task options window or its Import/Export settings buttons - the four-method split, export vs the OK gate, empty scopes, settings facts."
 ---
 
 # AI Guidelines: Task prompt windows and their Import/Export settings

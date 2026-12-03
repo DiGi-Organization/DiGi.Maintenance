@@ -1,6 +1,6 @@
 ---
 name: coding-project-setup
-description: "Use when creating a project or repository from templates/ or changing build configuration - .gitignore, Directory.Build.props, analyzers and suppressions, .editorconfig overrides only under [*.cs], DIGI0001."
+description: "Use when creating a project or repository from templates/ or changing build configuration - Directory.Build.props, analyzers, .editorconfig overrides only under [*.cs]."
 ---
 
 # AI Guidelines: Project Setup — Templates, New Repositories, `.editorconfig`, Build Props, Analyzers

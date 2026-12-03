@@ -1,6 +1,6 @@
 ---
 name: coding-references
-description: "Use when comparing, matching, keying or de-duplicating an IReference/IUniqueReference - == on interfaces is a silent reference comparison, use Core.Query.Equals."
+description: "Use when comparing, matching or keying an IReference/IUniqueReference - == on interfaces compares instances; use Core.Query.Equals."
 ---
 
 # AI Guidelines: References (`IReference` / `IUniqueReference`)
