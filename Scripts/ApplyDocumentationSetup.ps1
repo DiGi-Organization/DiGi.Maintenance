@@ -1,4 +1,20 @@
-$baseDir = (Resolve-Path "$PSScriptRoot\..\..").Path
+<#
+.SYNOPSIS
+    Writes the documentation setup (Directory.Build.targets, DefaultDocumentation.json, sync-wiki.yml) into every
+    DiGi.* repository.
+.DESCRIPTION
+    A repository whose Directory.Build.targets carries the template's CopyFiles/CopyUserFiles runtime-asset targets
+    receives templates/DiGi.Template/Directory.Build.targets (byte copy) instead of the documentation-only content, so
+    those targets are never stripped. Without the template the file is left unchanged with a warning.
+.PARAMETER Root
+    Workspace root holding the DiGi.* repositories. Defaults to the DiGi workspace root.
+#>
+param(
+    [string]$Root = "$PSScriptRoot\..\.."
+)
+
+$baseDir = (Resolve-Path $Root).Path
+$templateTargetsPath = Join-Path $PSScriptRoot "..\..\templates\DiGi.Template\Directory.Build.targets"
 $targetDirectories = Get-ChildItem -Path $baseDir -Directory -Filter "DiGi.*"
 
 $targetsContent = @'
@@ -79,8 +95,20 @@ foreach ($dir in $targetDirectories) {
     Write-Host "Applying documentation setup to: $dirName" -ForegroundColor Cyan
     
     # Write Directory.Build.targets
+    # A repository with the template's runtime-asset copy targets gets the template file, never the docs-only content
     $targetsPath = Join-Path $dirPath "Directory.Build.targets"
-    Set-Content -Path $targetsPath -Value $targetsContent -Force
+    $hasCopyTargets = (Test-Path $targetsPath) -and
+        ((Get-Content -Path $targetsPath -Raw) -match '<Target\s+Name="(CopyFiles|CopyUserFiles)"')
+    if (-not $hasCopyTargets) {
+        Set-Content -Path $targetsPath -Value $targetsContent -Force
+    }
+    elseif (Test-Path $templateTargetsPath) {
+        Copy-Item -Path $templateTargetsPath -Destination $targetsPath -Force
+        Write-Host "  Directory.Build.targets: kept CopyFiles/CopyUserFiles (template copy)" -ForegroundColor DarkGray
+    }
+    else {
+        Write-Warning "$dirName`: Directory.Build.targets has copy targets and the template is missing; left unchanged"
+    }
     
     # Write DefaultDocumentation.json
     $jsonPath = Join-Path $dirPath "DefaultDocumentation.json"

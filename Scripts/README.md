@@ -272,7 +272,7 @@ PowerShell -ExecutionPolicy Bypass -File ".\SyncWorkflowToMain.ps1"
 ```
 
 ### Apply Documentation Setup
-Applies XML documentation build targets to project files.
+Writes `Directory.Build.targets`, `DefaultDocumentation.json` and `.github/workflows/sync-wiki.yml` into every `DiGi.*` repository (no commit). A `Directory.Build.targets` that carries the `CopyFiles`/`CopyUserFiles` targets is replaced by `templates/DiGi.Template/Directory.Build.targets` instead, so the runtime-asset copy is kept. `-Root` points it at another workspace root (e.g. a scratch copy for a dry run).
 ```powershell
 PowerShell -ExecutionPolicy Bypass -File ".\ApplyDocumentationSetup.ps1"
 ```

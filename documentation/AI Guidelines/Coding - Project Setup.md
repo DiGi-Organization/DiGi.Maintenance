@@ -32,7 +32,9 @@ Then, in order (`DiGi.GIS.YOLO.UI`, `DiGi.YOLO.ONNX` are recent examples):
 1. Root files from `templates/DiGi.Template/`: `.editorconfig`, `.gitignore`, `Directory.Build.props`
    (`<Major>`/`<Minor>`/`<Build>` = the version branch, step 7).
 2. `Directory.Build.targets`, `DefaultDocumentation.json`, `.github/workflows/sync-wiki.yml` copied from a sibling —
-   `ApplyDocumentationSetup.ps1` writes them into **every** repository.
+   `ApplyDocumentationSetup.ps1` writes them into **every** repository. A repository whose `files/`/`user files/`
+   reach the build output copies `Directory.Build.targets` from the template instead (`CopyFiles`/`CopyUserFiles`
+   targets); the script keeps such a file as the template's, never the documentation-only content.
 3. `.agents/` (`UpdateAgents.ps1`) and the README guidelines block (`UpdateReadmes.ps1`) — write the README intro first
    (the block is appended below it). Both sweep and commit every repository (`Maintenance - Scripts.md` §3).
 4. Labels: `SyncLabelsAllRepos.ps1 -Repo <name>` — without them the first issue cannot carry the mandatory labels.
