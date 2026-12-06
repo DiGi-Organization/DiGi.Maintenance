@@ -246,6 +246,7 @@ if (-not [string]::IsNullOrWhiteSpace($softwareDir)) {
         @{ Source = $trayApplicationSourceDir;                       Destination = "$softwareDir\DiGi.GIS.PostgreSQL.UI";   IsSoftware = $true; ExcludeDirectory = @($trayApplicationDirectories_Skipped) },
         @{ Source = "$baseDir\DiGi.GIS.UI\bin";                      Destination = "$softwareDir\DiGi.GIS.UI";              IsSoftware = $true },
         @{ Source = "$baseDir\DiGi.GIS.WebAPI.UI\bin";               Destination = "$softwareDir\DiGi.GIS.WebAPI.UI";       IsSoftware = $true },
+        @{ Source = "$baseDir\DiGi.WebAPI.UI\bin";                   Destination = "$softwareDir\DiGi.WebAPI.UI";           IsSoftware = $true },
         @{ Source = "$baseDir\DiGi.WebAPI.WindowsService\bin";       Destination = "$softwareDir\DiGi.WebAPI.WindowsService"; IsSoftware = $true }
     )
 } else {

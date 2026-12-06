@@ -59,6 +59,13 @@ $DeploymentUnits = @(
 		Ignore  = @("Emgu.CV")  # As DiGi.WebAPI.WindowsService above.
 	},
 	@{
+		# digi.digiproject.uk: the JSON 3D View host (DiGi.WebAPI.UI#2).
+		Name    = "DiGi.WebAPI.UI"
+		Path    = "DiGi.WebAPI.UI\bin"
+		Recurse = $false
+		Ignore  = @()
+	},
+	@{
 		Name    = "DiGi.GIS.PostgreSQL.UI"
 		Path    = "DiGi.GIS.PostgreSQL.UI\bin"
 		Recurse = $false

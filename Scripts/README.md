@@ -125,6 +125,9 @@ PowerShell -ExecutionPolicy Bypass -File ".\CheckHostDependencies.ps1"
 # and bodyplan.WebAPI.UI, deployed by bodyplan\Scripts\Deploy.ps1.
 PowerShell -ExecutionPolicy Bypass -File ".\CheckHostDependencies.ps1" -Unit "DiGi.GIS.WebAPI.UI"
 
+# The digi.digiproject.uk host (JSON 3D View) is a unit of its own.
+PowerShell -ExecutionPolicy Bypass -File ".\CheckHostDependencies.ps1" -Unit "DiGi.WebAPI.UI"
+
 # Exit with code 1 when a gap is found (for use in automation)
 PowerShell -ExecutionPolicy Bypass -File ".\CheckHostDependencies.ps1" -FailOnMissing
 ```
