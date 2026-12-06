@@ -94,7 +94,7 @@
     {
       "file": "Coding - WebAPI GLTF.md",
       "category": "Coding",
-      "description": "Use when building a Web API on DiGi.GLTF - IGLTFNodeConverter in WORLD coordinates, batched payloads, gltf-viewer-core.js edited only in its owner.",
+      "description": "Use when building a Web API on DiGi.GLTF - IGLTFNodeConverter in WORLD coordinates, batched payloads, gltf-viewer-core.js and the shared web assets (digi-web.css, json-tree.js, gltf-viewer-panels.js) edited only in their owner.",
       "route": "WebAPI on the `DiGi.GLTF` 3D framework"
     },
     {

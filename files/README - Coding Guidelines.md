@@ -143,7 +143,7 @@ root) and are mirrored per repository as skills under `.agents/skills/<skill-nam
 | `Coding - WPF Deferred Loading.md` | A WPF window needing slow data; WPF layout checks. |
 | `Coding - YOLO.md` | The YOLO Year Built detector. |
 | `Coding - Laya.md` | The Laya decision model. |
-| `Coding - WebAPI GLTF.md` | Web APIs on the `DiGi.GLTF` 3D framework. |
+| `Coding - WebAPI GLTF.md` | Web APIs on the `DiGi.GLTF` 3D framework; shared front-end assets of the web hosts. |
 | `Coding - WebAPI Contracts.md` | Changing a WebAPI route/parameter/controller or writing an HTTP client. |
 | `Coding - WebAPI Simple Authorization.md` | API-key tiered authorization. |
 | `Coding - Deployed WebAPI.md` | Testing against `api.digiproject.uk`; which server runs what. |
