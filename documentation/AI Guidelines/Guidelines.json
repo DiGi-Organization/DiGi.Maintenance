@@ -191,8 +191,8 @@
     {
       "file": "Maintenance - Local Model Server.md",
       "category": "Maintenance",
-      "description": "Use when delegating to a local LM Studio model or sizing a sub-agent task - client limit under server context, one slot, thinking budget, LocalModelServer.ps1 preflight.",
-      "route": "Delegate to the local LM Studio model, size a child task, check or reload the server (`LocalModelServer.ps1 preflight`)"
+      "description": "Use when delegating to a local LM Studio model, drafting one file behind a build gate or sizing a sub-agent task - draft and ledger, client limit under server context, one slot, thinking budget.",
+      "route": "Delegate to the local LM Studio model: `draft` one file behind a build/facts gate + `ledger` verdict (§8), size a child task, check or reload the server"
     },
     {
       "file": "Maintenance - AI Guidelines Propagation.md",

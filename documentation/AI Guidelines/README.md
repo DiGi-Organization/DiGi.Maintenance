@@ -54,6 +54,6 @@ here. Files are **read on demand**, one per task; each becomes a generated skill
 | File | Read when |
 |------|-----------|
 | [Maintenance - Scripts.md](Maintenance%20-%20Scripts.md) | Running or writing DiGi.Maintenance scripts or scripted edits - context scripts first, conf keys, *AllRepos sweeps and the -NoCommit trap, BuildAll order, line endings. |
-| [Maintenance - Local Model Server.md](Maintenance%20-%20Local%20Model%20Server.md) | Delegating to a local LM Studio model or sizing a sub-agent task - client limit under server context, one slot, thinking budget, LocalModelServer.ps1 preflight. |
+| [Maintenance - Local Model Server.md](Maintenance%20-%20Local%20Model%20Server.md) | Delegating to a local LM Studio model, drafting one file behind a build gate or sizing a sub-agent task - draft and ledger, client limit under server context, one slot, thinking budget. |
 | [Maintenance - AI Guidelines Propagation.md](Maintenance%20-%20AI%20Guidelines%20Propagation.md) | Adding, splitting, renaming or removing an AI Guideline or regenerating .agents/skills - Guidelines.json, checklist-first layout, Evidence files, UpdateAgents.ps1. |
 <!-- guidelines:end -->
