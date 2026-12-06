@@ -133,6 +133,25 @@ Agent131k: prefill 3,010–3,147 tok/s, decode 114–137 tok/s, MTP acceptance 0
 Dual98k (2 × 98,304, non-unified): T2 29.3 s, T3 43.1 s / 40.5 s, 0 errors. After the new profile loaded, the server log
 held **0** `exceeds the available context` / `Context size has been exceeded` / `failed to find free space` lines.
 
+## §2.6 Adding `qwen/qwen4-35b-a3b` (2026-12-06)
+Q4_K_M GGUF, 33.59 GiB, 41 blocks, 256 experts (8 used), full attention every 4th layer, 2 KV heads × 256.
+Tensor groups: `per_layer_token_embd` 13.11 GiB, expert FFNs 18.66 GiB, everything else ~1.8 GiB. Without per-model
+defaults LM Studio loaded it at 8,192 context, 4 slots (unified KV), 26/41 layers on the GPU; `--estimate-only` at full
+offload and 131,072 said 39.78 GiB, more than the 32.6 GiB card.
+
+| Load | VRAM used / free (MiB) | Decode | Prefill / TTFT |
+|---|---:|---:|---|
+| `Agent131k`, full offload | 26,100 / 6,088 | 205 tok/s (61-token prompt), 166 tok/s at 42k | 42,359 tokens in 5.66 s (~7.5k tok/s) |
+| `Agent131k` + MTP | 27,526 / 4,662 | 238–262 tok/s | — |
+| `Agent192k` + MTP | 28,718 / 3,889 idle; 28,968 / 3,220 under load | 148 tok/s at 122k | 122,149 tokens in 19.5 s |
+
+Reasoning with the 2,048 budget: 763–1,416 reasoning tokens, `finish=stop`. Vision: a solid red 64×64 PNG over
+`/v1/chat/completions` answered "Red".
+
+`e2e` on `Agent192k` + MTP: T1 ctx 196,608, safe prompt budget 180,224; T2 200, 13.0 s, 39,287 prompt, 938 (482);
+T3 child A 200, 12.1 s, 50,903, 445 (20); child B 200, 21.0 s (queued), 40,629, 610 (105); T3 combined 91,532;
+Markdown valid; `ERRORS: 0`; GPU ~29,080 MiB.
+
 ## §1 Tokenizer density (exact counts via `tokens -Exact`)
 | Content | Chars/token |
 |---|---:|
