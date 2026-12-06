@@ -21,6 +21,7 @@ Read this first; open a section only when its line applies to the task.
 - Is the task a local one (`ai: light`/`ai: standard`), and does its input fit the per-task budget? (§1)
 - Did `LocalModelServer.ps1 preflight` pass before you start children? (§5)
 - Is the server on one slot (or `Dual98k` with non-unified KV), with Flash Attention and q8_0 K/V from the per-model defaults? (§2)
+- New model: per-model defaults written, full offload measured (not estimated), MTP on if the model has a draft head? (§2.6)
 - Is client max prompt + max output ≤ the loaded context, set explicitly in the client? (§3)
 - Does each child search before reading, cap tool output, finish in ≤ 20 turns and hand off ≤ 300 words? (§4)
 - Was a context error split rather than retried? (§4)

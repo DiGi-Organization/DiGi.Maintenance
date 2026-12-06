@@ -16,6 +16,7 @@ Read this first; open a section only when its line applies to the task.
 - Is the task a local one (`ai: light`/`ai: standard`), and does its input fit the per-task budget? (§1)
 - Did `LocalModelServer.ps1 preflight` pass before you start children? (§5)
 - Is the server on one slot (or `Dual98k` with non-unified KV), with Flash Attention and q8_0 K/V from the per-model defaults? (§2)
+- New model: per-model defaults written, full offload measured (not estimated), MTP on if the model has a draft head? (§2.6)
 - Is client max prompt + max output ≤ the loaded context, set explicitly in the client? (§3)
 - Does each child search before reading, cap tool output, finish in ≤ 20 turns and hand off ≤ 300 words? (§4)
 - Was a context error split rather than retried? (§4)
@@ -23,8 +24,8 @@ Read this first; open a section only when its line applies to the task.
 - Endpoint from `user files/LocalModelServer.conf` (no address in a repository), no secrets or third-party files sent to a non-loopback base, no `sessions`/`logs` output pasted into public issues? (§6)
 
 ## 1. When to delegate locally
-The `ai: *` tier (`GitHub - Labels.md` §3) decides the model. A ~27B local model takes `ai: light` and `ai: standard`
-work. Design, unknown-cause debugging and domain-heavy decisions stay with the cloud parent. Budgets below are
+The `ai: *` tier (`GitHub - Labels.md` §3) decides the model. A local model (~27B dense, or a 35B MoE with ~3B
+active, §2.6) takes `ai: light` and `ai: standard` work. Design, unknown-cause debugging and domain-heavy decisions stay with the cloud parent. Budgets below are
 **on top of** the ~41k fixed overhead (§3).
 
 | Task type | Local? | Input budget | Output budget | Read strategy | Sub-agent pattern |
@@ -100,6 +101,24 @@ review). For a hard task that needs deeper thinking, raise the budget for that t
    defaults before giving a new model to agents. JIT with "unload previous" on means requesting a second model
    **unloads** the first, so use one model per burst. Keep the server log mode at `succinct`, because verbose logs
    whole prompts (§6). The chat UI's context-overflow policy does not apply to API clients.
+6. **Adding a model.** `LMS_MODEL` in `user files/LocalModelServer.conf` names the default; pass `-Model` otherwise.
+
+   | Model | Profile | MTP | Client max prompt / output |
+   |---|---|---|---:|
+   | `qwen/qwen3.8-27b` | `Agent131k` | — | 114,688 / 16,384 |
+   | `qwen/qwen4-35b-a3b` (hybrid MoE, vision) | `Agent192k` | on | 180,224 / 16,384 |
+
+   - **Measure full offload, never trust the estimate.** LM Studio's GPU Offload default and `lms load --estimate-only`
+     count every tensor as GPU-resident. `qwen4-35b-a3b` Q4_K_M is a 33.6 GiB file, so LM Studio chose 26 of 41 layers
+     and an 8k context; but 13.1 GiB of it is `per_layer_token_embd` (a lookup table llama.cpp keeps in system RAM), so
+     full offload uses ~26 GiB on a 32 GiB card. Detection: `profile apply <Name> -Model <id>` reports `VramFreeMiB`; a
+     tensor-size breakdown of the GGUF shows the table. Hybrid attention (1 full-attention layer in 4, 2 KV heads) also
+     makes its KV cache small, which is why it affords `Agent192k`.
+   - **MTP speculative decoding** for a model with a draft head (`nextn_predict_layers` in its GGUF): per-model default
+     `llm.load.speculativeDecoding.draftMtp` = `true` (`lms load --speculative-draft-mtp`). `profile apply` keeps
+     keys it does not manage, so the setting survives a profile change. Measured on `qwen4-35b-a3b`: ~+25% decode for
+     ~1.3 GiB VRAM — turn it off first when VRAM free drops below the §2.4 headroom.
+   - The server-side reasoning budget (§3) also bounds `qwen4-35b-a3b` (`finish=stop`); re-run `e2e` after adding a model.
 
 ## 3. Client limits
 The server can't fix a client's assumptions. When a client has no explicit limit, it falls back to its own default
@@ -117,8 +136,8 @@ Server context per slot                      131,072
 
 | Client | Where to set the limits |
 |---|---|
-| Copilot app (custom provider) | the provider's model entry: max prompt tokens 114,688, max output tokens 16,384. Stored in `provider_models` in `%USERPROFILE%\.copilot\data.db`; never edit it while the app runs |
-| opencode | `opencode.jsonc` → `provider.<id>.models.<model>.limit` (`context`, `output`) |
+| Copilot app (custom provider) | the provider's model entry: max prompt tokens 114,688, max output tokens 16,384 (per model, §2.6). Stored in `provider_models` (`max_prompt_tokens`, `max_output_tokens`, `supports_vision`) in `%USERPROFILE%\.copilot\data.db`; never edit it while the app runs, back it up first |
+| opencode | `opencode.jsonc` → `provider.<id>.models.<model>.limit`: `context` is the **whole** server context (prompt + output), `output` the max output; a vision model also needs `"attachment": true` and `modalities.input` `["text", "image"]` |
 | LM Studio Bionic and other agent apps | the model's context/output limit in the app's settings, same values |
 | Claude Code (offloading) | `LocalModelServer.ps1 chat`, which always sends `max_tokens` and refuses a prompt + output above the loaded context |
 
