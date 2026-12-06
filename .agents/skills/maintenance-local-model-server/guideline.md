@@ -21,6 +21,7 @@ Read this first; open a section only when its line applies to the task.
 - Does each child search before reading, cap tool output, finish in ≤ 20 turns and hand off ≤ 300 words? (§4)
 - Was a context error split rather than retried? (§4)
 - Is the thinking budget set, and was an empty `finish=length` answer fixed by the budget, not by a larger max output? (§3)
+- From a cloud session: one file of a routed kind drafted with `draft` (build/facts/rule gate), a verdict recorded for every passing draft, a `ledger` STOP honoured? (§8)
 - Endpoint from `user files/LocalModelServer.conf` (no address in a repository), no secrets or third-party files sent to a non-loopback base, no `sessions`/`logs` output pasted into public issues? (§6)
 
 ## 1. When to delegate locally
@@ -41,6 +42,9 @@ active, §2.6) takes `ai: light` and `ai: standard` work. Design, unknown-cause 
 | Documentation | yes, per section | ≤ 25k per section | ≤ 8k | source for that section only | one child per section; the parent merges |
 | Review of a diff | yes, ≤ 1,500 changed lines | ≤ 40k | ≤ 4k | scoped `git diff -U5` | split big diffs by directory |
 | Repository search / Q&A | yes | ≤ 10k | ≤ 2k | grep with a result limit | single pass, `path:line` citations |
+
+From a cloud session (Claude Code sub-agents are cloud-only), the local model drafts one file at a time behind a
+build/facts/rule gate — §8.
 
 **Size before sending:** `LocalModelServer.ps1 tokens <files>` (heuristic, ±10%; `-Exact` asks the server). A flat
 chars/token ratio is unsafe. Qwen splits digits into one token each, so number-heavy tables and CSVs run at
@@ -205,6 +209,7 @@ pwsh -NoProfile -File .\LocalModelServer.ps1 sessions -Errors -Last 3     # afte
 pwsh -NoProfile -File .\LocalModelServer.ps1 logs -Errors -Since (Get-Date).AddMinutes(-30)
 ```
 
+- `draft` and `ledger`: §8.
 - `preflight [-Fix]` checks the server, the model being loaded, context ≥ client prompt + output, the KV pool
   (FAIL on > 1 slot with unified KV), VRAM headroom, other loaded models, the thinking budget (WARN if unlimited or
   above half the output reserve), and the last session's client limit against the server. `-Fix` applies `Agent131k`.
@@ -247,3 +252,42 @@ pwsh -NoProfile -File .\LocalModelServer.ps1 logs -Errors -Since (Get-Date).AddM
 | Empty answer, `finish=length`, reasoning ≈ max output | `reasoning show` | `reasoning 2048` (no reload); do not raise max output (§3) |
 | Compaction itself fails | compaction input ≥ server context | fix the client limit (§3) |
 | Rollback | `profile apply Legacy90k` (backs up the JSON first) | `profile apply Agent131k` restores |
+
+## 8. Drafting one file from a cloud session (`draft`, `ledger`)
+Claude Code's sub-agents run only on cloud models, so a cloud session reaches the local model one request at a time.
+`draft` makes that request safe to accept: the build, the facts and the rule check decide, not the reader. No agent
+preflight is needed — only the model loaded and prompt + `-MaxTokens` (default 12,000) within the loaded context;
+`Agent131k` suffices (`preflight -Need <tokens>` checks the same by hand). The default `preflight` sizes for an agent
+client and fails for reasons that do not apply to a single request ([Evidence](evidence.md) §8).
+
+**Routed to the local model first** whenever it is loaded; the cloud model reviews the diff and records a verdict:
+
+| `-Kind` | Task | Gate | Pass |
+|---|---|---|---|
+| `test` | xUnit facts for one class or method group | test project builds (errors; warnings in the file), the new facts pass (`-TestFilter`, default `FullyQualifiedName~<file name>`), rule check | `-Project <test csproj>` (library built first — `TestSummary.ps1`), `-Style` one fact file without `using Xunit;`, `-Path` the source under test |
+| `xmldoc` | XML doc comments of one existing file | only `///` lines changed, library builds (CS1591, CA1200 …), rule check | `-Project <library csproj>` |
+| `code` | one file that follows a fixed pattern: a `Query`/`Modify`/`Create` method, a converter, a Goo/Param pair, a serializable class with its three constructors | builds, rule check (+ facts with `-TestFilter`) | `-Project`, `-Style` a sibling file, `-Guideline` the pattern's file (`Coding - Serialization.md`, `Coding - Grasshopper.md`) |
+| `text` | commit message or issue comment from a saved diff or log | balanced fences only — the reviewer checks every claim | `-Path` the diff in the scratch folder |
+
+**Stays with the cloud model:** work spanning files or repositories, design, rendering and browser behaviour (three.js,
+CSS), unknown-cause debugging, geometry and numerics, an input above ~25k tokens (§1).
+
+```powershell
+pwsh -NoProfile -File .\LocalModelServer.ps1 draft -Kind test -Prompt "Facts for both Query.Clamp overloads: below, inside, above, at a bound, Range partly outside, null range" `
+    -Out ..\..\DiGi.Test\DiGi.Core.xUnit\Facts\Clamp.cs -Path ..\..\DiGi.Core\DiGi.Core\Query\Clamp.cs -Style ..\..\DiGi.Test\DiGi.Core.xUnit\Facts\Append.cs `
+    -Api 'DiGi.Core:Classes\.Range_T_\.(Range|Min|Max)\b' -Project ..\..\DiGi.Test\DiGi.Core.xUnit\DiGi.Core.xUnit.csproj
+pwsh -NoProfile -File .\LocalModelServer.ps1 ledger -Id 20261206-203635 -Verdict accepted   # after reviewing the diff
+pwsh -NoProfile -File .\LocalModelServer.ps1 ledger                                          # outcomes and routing per kind
+```
+- **Prompt:** the task, a one-fenced-block output contract, the `## C#` and `## Architecture` sections of
+  `DiGi/CLAUDE.md`, the Checklist of every guideline of the kind (plus `-Guideline`), `-Api "<Assembly>:<Match>"`
+  lines from `GetApi.ps1`, the current file, `-Style` and `-Path`.
+- **Gate failure:** the errors go back to the model, up to `-Retries` (default 2). After the last failure the target is
+  restored (a new file deleted), the last attempt kept in `%TEMP%\LocalModelServer-drafts\`, exit 1 — the cloud model
+  then does the task, from that attempt if it is close.
+- An existing file keeps its BOM, line endings and final-newline state, so the diff holds only the drafted change.
+- **Verdict for every passing draft** after review: `accepted` (committed as drafted), `edited` (committed after fixes),
+  `discarded` (rewritten). A failed gate is recorded as `discarded`. Ledger: `user files/reports/local-model-drafts.csv`.
+- **Routing follows the ledger:** with ≥ 5 judged among a kind's last 10, under 70 % `accepted` + `edited` prints
+  `STOP - route to cloud` and exits 1 — remove that kind from the table above until the model or the prompt changes;
+  a kind that keeps passing may widen (a second file pattern, a larger class).

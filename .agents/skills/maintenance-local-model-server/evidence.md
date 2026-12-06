@@ -159,3 +159,20 @@ Markdown valid; `ERRORS: 0`; GPU ~29,080 MiB.
 | PowerShell script | 3.2 |
 | Markdown guidelines and READMEs | 3.6–3.8 |
 | Markdown made of number-heavy tables (111 KB → 54,657 tokens) | **2.0** |
+
+## §8 Why `draft` exists, and the first gated drafts (2026-12-06, `qwen/qwen4-35b-a3b`, `Agent131k`)
+During the JSON 3D View feature (DiGi.WebAPI.UI#1) the cloud session ran `preflight` before delegating; with the
+model not loaded it failed, and after `profile apply Agent131k` it still failed on `context: loaded 131072 < required
+196608 (client prompt 180224 + output 16384)` — an agent-client requirement. The session treated the model as
+unavailable and used it only twice through `chat`; both drafts (Core#16 and GLTF#2 facts) needed hand fixes to usings,
+nullable annotations, brace style and an xUnit analyzer warning, and one answer lacked the expected H1. Every implementation
+piece went to cloud sub-agents.
+
+First gated drafts:
+
+| Id | Kind | Target | Attempts | Rejections fed back | Wall | Tokens (prompt / completion) | Verdict |
+|---|---|---|---:|---|---:|---|---|
+| 20261206-203635 | test | `DiGi.Core.xUnit/Facts/Clamp.cs` (6 facts) | 3 | CS1501 (unqualified `Clamp(...)` bound inside `Facts`), an answer with no fenced block | 38.6 s | 13,476 / 7,218 | accepted |
+| 20261206-203806 | xmldoc | `DiGi.Core/Query/Clamp.cs` | 2 | CA1200 (`cref` with a prefix) | 15.1 s | 4,561 / 2,548 | edited — accurate, but repeated the dynamic-operator note four times |
+
+The unfenced answer led to the fallbacks in `Get-FencedBlock` (a fence not at line start, then a bare C# answer).

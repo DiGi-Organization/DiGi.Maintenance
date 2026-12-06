@@ -1,6 +1,6 @@
 ---
 name: maintenance-local-model-server
-description: "Use when delegating to a local LM Studio model or sizing a sub-agent task - client limit under server context, one slot, thinking budget, LocalModelServer.ps1 preflight."
+description: "Use when delegating to a local LM Studio model, drafting one file behind a build gate or sizing a sub-agent task - draft and ledger, client limit under server context, one slot, thinking budget."
 ---
 
 # AI Guidelines: Local Model Server — LM Studio for Agent and Sub-Agent Work
@@ -26,6 +26,7 @@ Read this first; open a section only when its line applies to the task.
 - Does each child search before reading, cap tool output, finish in ≤ 20 turns and hand off ≤ 300 words? (§4)
 - Was a context error split rather than retried? (§4)
 - Is the thinking budget set, and was an empty `finish=length` answer fixed by the budget, not by a larger max output? (§3)
+- From a cloud session: one file of a routed kind drafted with `draft` (build/facts/rule gate), a verdict recorded for every passing draft, a `ledger` STOP honoured? (§8)
 - Endpoint from `user files/LocalModelServer.conf` (no address in a repository), no secrets or third-party files sent to a non-loopback base, no `sessions`/`logs` output pasted into public issues? (§6)
 
 **Sections (rules in full, code, traps):** [guideline.md](guideline.md) - before changing code a checklist line covers, read the section it names.
