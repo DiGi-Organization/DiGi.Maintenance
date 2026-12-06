@@ -89,12 +89,24 @@ param(
     [switch]$AllModels,
     [string]$SessionRoot,
 
+    # draft / ledger - validated in Invoke-Draft and Invoke-Ledger so a bad value exits 2.
+    [string]$Kind,
+    [string]$Style,
+    [string[]]$Api = @(),
+    [string[]]$Guideline = @(),
+    [string]$Project,
+    [string]$TestFilter,
+    [int]$Retries = 2,
+    [string]$Verdict,
+    [string]$Note,
+
     [string]$ConfigPath = (Join-Path $PSScriptRoot '..\user files\LocalModelServer.conf')
 )
 
 $ErrorActionPreference = 'Stop'
 $script:ExitCode = 0
 $script:Cmdlet = $PSCmdlet
+$script:Bound = $PSBoundParameters
 
 # Settings: parameter > environment variable > user files\LocalModelServer.conf > built-in default.
 $Conf = @{}
@@ -947,6 +959,298 @@ function Invoke-MdCheck {
     Write-Result $rows { $rows | Format-Table File, Valid, Bytes, H1, Headings, Tables, Fences, Issues -AutoSize -Wrap | Out-String -Width 220 }
 }
 
+# --- draft and ledger ('Maintenance - Local Model Server.md' section 8) ---------------------------------
+
+$WorkspaceRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
+$LedgerPath = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\user files\reports\local-model-drafts.csv'))
+$DraftFailedDir = Join-Path ([IO.Path]::GetTempPath()) 'LocalModelServer-drafts'
+$PwshExe = (Get-Process -Id $PID).Path
+# Code = C# output gated by the build; Rules = CheckGuidelineRules.ps1 on the target's repository.
+$DraftKinds = [ordered]@{
+    test   = @{ Guidelines = @('Coding - General.md', 'Coding - Automatic Tests.md'); Code = $true; Rules = $true }
+    xmldoc = @{ Guidelines = @('XML Documentation.md'); Code = $true; Rules = $true }
+    code   = @{ Guidelines = @('Coding - General.md'); Code = $true; Rules = $true }
+    text   = @{ Guidelines = @(); Code = $false; Rules = $false }
+}
+$LedgerColumns = 'Id', 'Time', 'Kind', 'Target', 'Model', 'Attempts', 'Gate', 'PromptTokens', 'CompletionTokens', 'WallSeconds', 'Verdict', 'Note'
+$Verdicts = 'accepted', 'edited', 'discarded'
+
+function Get-GuidelineChecklist([string]$Name) {
+    $file = Join-Path $DefaultReferenceDir $Name
+    if (-not (Test-Path -LiteralPath $file)) { Exit-Usage "no guideline '$Name' in $DefaultReferenceDir" }
+    $text = Read-SharedText $file
+    $m = [regex]::Match($text, '(?ms)^## Checklist[^\n]*\n(.*?)(?=^## |\z)')
+    $body = if ($m.Success) { $m.Groups[1].Value.Trim() } else { (($text -split "`r?`n") | Select-Object -First 40) -join "`n" }
+    "### $Name`n$body"
+}
+
+# The always-apply C# and architecture rules, from the workspace CLAUDE.md (absent on a machine without it).
+function Get-WorkspaceCodingRules {
+    $file = Join-Path $WorkspaceRoot 'CLAUDE.md'
+    if (-not (Test-Path -LiteralPath $file)) { return $null }
+    $text = Read-SharedText $file
+    $parts = foreach ($heading in '## C# ', '## Architecture') {
+        $m = [regex]::Match($text, "(?ms)^$([regex]::Escape($heading)).*?(?=^## |\z)")
+        if ($m.Success) { $m.Value.Trim() }
+    }
+    $parts -join "`n`n"
+}
+
+function Get-ApiContext([string[]]$Specs) {
+    foreach ($spec in $Specs) {
+        $assembly, $match = $spec -split ':', 2
+        if (-not $assembly -or -not $match) { Exit-Usage "-Api '<Assembly>:<Match>', got '$spec'" }
+        $text = & $PwshExe -NoProfile -File (Join-Path $PSScriptRoot 'GetApi.ps1') -Assembly $assembly -Match $match 2>&1 | Out-String
+        "### $assembly ~ $match`n$($text.Trim())"
+    }
+}
+
+# The longest fenced block of an answer (the file); $null when the answer has none. A fence that does not open its line
+# is accepted second; a bare C# answer (no fence, but a namespace declaration) third.
+function Get-FencedBlock([string]$Text, [bool]$Code) {
+    if (-not $Text) { return $null }
+    foreach ($pattern in '(?ms)^[ \t]*(`{3,}|~{3,})[^\n]*\n(.*?)\n[ \t]*\1[ \t]*\r?$', '(?s)(`{3,}|~{3,})[^\n]*\n(.*?)\n[ \t]*\1') {
+        $blocks = @([regex]::Matches($Text, $pattern))
+        if ($blocks) { return ($blocks | Sort-Object { $_.Groups[2].Length } -Descending | Select-Object -First 1).Groups[2].Value }
+    }
+    if ($Code -and $Text -match '(?m)^\s*namespace\s+[\w.]+') { return $Text.Trim() }
+    $null
+}
+
+function Get-RepositoryName([string]$FullPath) {
+    $relative = [IO.Path]::GetRelativePath($WorkspaceRoot, $FullPath)
+    $first = ($relative -split '[\\/]')[0]
+    if ($first -like 'DiGi.*' -and (Test-Path -LiteralPath (Join-Path $WorkspaceRoot "$first\.git"))) { $first }
+}
+
+function Get-RelativeDiagnostic([string]$Line) {
+    ($Line -replace [regex]::Escape($WorkspaceRoot + '\'), '' -replace '\s+\[[^\]]+\.csproj\]\s*$', '').Trim()
+}
+
+# Every reason to reject the written draft; empty = the draft passed.
+function Invoke-DraftGate([string]$Target, [string]$Original, [hashtable]$KindInfo, [string]$Filter) {
+    $problems = [Collections.Generic.List[string]]::new()
+    $content = Read-SharedText $Target
+    $leaf = Split-Path $Target -Leaf
+    if (-not $content.Trim()) { $problems.Add('the file is empty'); return $problems }
+
+    if ($Kind -eq 'xmldoc' -and $null -ne $Original) {
+        $strip = { param($t) (($t -split "`r?`n") | Where-Object { $_ -notmatch '^\s*///' } | ForEach-Object { $_.TrimEnd() }) -join "`n" }
+        if ((& $strip $Original).Trim() -ne (& $strip $content).Trim()) {
+            $problems.Add('lines outside /// comments changed - an xmldoc draft may only add or edit /// lines; return the original code unchanged')
+        }
+    }
+    if ($Target -match '\.md$') {
+        $md = Test-MarkdownText $content
+        $mdIssues = @($md.Issues -split '; ' | Where-Object { $_ -and ($Kind -ne 'text' -or $_ -notmatch '^expected exactly one H1') })
+        foreach ($issue in $mdIssues) { $problems.Add("markdown: $issue") }
+    } elseif (([regex]::Matches($content, '(?m)^[ \t]*```')).Count % 2) {
+        $problems.Add('unbalanced ``` fence inside the file')
+    }
+    if ($problems.Count) { return $problems }
+
+    if ($Project) {
+        $build = @(& dotnet build $Project -nologo -v q -clp:NoSummary 2>&1 | ForEach-Object { "$_" })
+        $buildExit = $LASTEXITCODE
+        $diagnostics = @($build | Where-Object { $_ -match ':\s+error\s+[A-Z]+\d+:' -or ($_ -match ':\s+warning\s+[A-Z]+\d+:' -and $_ -like "*$leaf*") } |
+                ForEach-Object { Get-RelativeDiagnostic $_ } | Select-Object -Unique)
+        foreach ($d in ($diagnostics | Select-Object -First 30)) { $problems.Add("build: $d") }
+        if ($buildExit -ne 0 -and -not $diagnostics) { $problems.Add("build failed: $((($build | Select-Object -Last 8) -join ' | ').Trim())") }
+        if (-not $problems.Count -and $Filter) {
+            $test = @(& dotnet test $Project --no-build --nologo -v q --filter $Filter 2>&1 | ForEach-Object { "$_" })
+            $testExit = $LASTEXITCODE
+            if ($test -match 'No test matches the given testcase filter') { $problems.Add("tests: no fact matches '$Filter' - the facts did not compile into the run or the class name differs") }
+            elseif ($testExit -ne 0) {
+                $lines = @($test | Where-Object { $_ -match '^\s*(Failed |Error Message|Assert\.|Expected|Actual|at .+:line \d+)' } |
+                        ForEach-Object { Get-RelativeDiagnostic $_ } | Select-Object -First 40)
+                if (-not $lines) { $lines = @($test | Select-Object -Last 12) }
+                foreach ($l in $lines) { $problems.Add("tests: $l") }
+            }
+        }
+    }
+
+    $repository = Get-RepositoryName $Target
+    if ($KindInfo.Rules -and $repository) {
+        $relative = [IO.Path]::GetRelativePath((Join-Path $WorkspaceRoot $repository), $Target) -replace '\\', '/'
+        $json = & $PwshExe -NoProfile -File (Join-Path $PSScriptRoot 'CheckGuidelineRules.ps1') -Repo $repository -Changed -Json 2>$null | Out-String
+        $violations = if ($json.Trim()) { @($json | ConvertFrom-Json) } else { @() }
+        foreach ($v in $violations | Where-Object { ($_.Path -replace '\\', '/') -eq $relative }) { $problems.Add("rule $($v.Rule) line $($v.Line): $($v.Detail)") }
+    }
+    $problems
+}
+
+# A new file is UTF-8 without BOM, LF, with a final newline; an existing one keeps its BOM, line endings and final-newline
+# state, so the diff holds only the drafted change ('Maintenance - Scripts.md' section 6).
+function Write-DraftFile([string]$Target, [string]$Text, [bool]$Bom, [string]$Original) {
+    $normalized = ($Text -replace "`r`n", "`n").TrimEnd("`n")
+    if ($null -eq $Original -or $Original.EndsWith("`n")) { $normalized += "`n" }
+    if ($Original -and $Original.Contains("`r`n")) { $normalized = $normalized -replace "`n", "`r`n" }
+    $directory = Split-Path $Target -Parent
+    if (-not (Test-Path -LiteralPath $directory)) { $null = New-Item -ItemType Directory -Path $directory }
+    [IO.File]::WriteAllText($Target, $normalized, [Text.UTF8Encoding]::new($Bom))
+}
+
+function Read-Ledger { if (Test-Path -LiteralPath $LedgerPath) { @(Import-Csv -LiteralPath $LedgerPath -Encoding utf8) } else { @() } }
+
+function Write-Ledger([object[]]$Rows) {
+    $directory = Split-Path $LedgerPath -Parent
+    if (-not (Test-Path -LiteralPath $directory)) { $null = New-Item -ItemType Directory -Path $directory }
+    $Rows | Select-Object $LedgerColumns | Export-Csv -LiteralPath $LedgerPath -NoTypeInformation -Encoding utf8NoBOM
+}
+
+function Invoke-Draft {
+    $usage = 'draft -Kind test|xmldoc|code|text -Prompt <task> -Out <target file> [-Path context files] [-Style example file] [-Api "<Assembly>:<Match>"] [-Guideline <file.md>] [-Project <csproj>] [-TestFilter <expr>] [-Retries N] [-MaxTokens N]'
+    if (-not $Prompt -or -not $Out -or -not $Kind) { Exit-Usage $usage }
+    if (-not $DraftKinds.Contains($Kind)) { Exit-Usage "-Kind $($DraftKinds.Keys -join ' | ')" }
+    $kindInfo = $DraftKinds[$Kind]
+    $target = [IO.Path]::GetFullPath($Out)
+    $existed = Test-Path -LiteralPath $target -PathType Leaf
+    if ($Kind -eq 'xmldoc' -and -not $existed) { Exit-Usage 'xmldoc documents an existing -Out file' }
+    if ($Kind -eq 'test' -and -not $Project) { Exit-Usage 'test needs -Project <test csproj>: the gate builds it and runs the new facts' }
+    if ($Project -and -not (Test-Path -LiteralPath $Project -PathType Leaf)) { Exit-Usage "no project file $Project" }
+    if ($Style -and -not (Test-Path -LiteralPath $Style -PathType Leaf)) { Exit-Usage "no style file $Style" }
+    if ($Retries -lt 0) { Exit-Usage '-Retries 0 or more' }
+
+    $originalBytes = if ($existed) { [IO.File]::ReadAllBytes($target) }
+    $original = if ($existed) { Read-SharedText $target }
+    $bom = $existed -and $originalBytes.Length -ge 3 -and $originalBytes[0] -eq 0xEF -and $originalBytes[1] -eq 0xBB -and $originalBytes[2] -eq 0xBF
+    $maxOut = if ($script:Bound.ContainsKey('MaxTokens')) { $MaxTokens } else { 12000 }
+    $filter = if ($TestFilter) { $TestFilter } elseif ($Kind -eq 'test') { "FullyQualifiedName~$([IO.Path]::GetFileNameWithoutExtension($target))" }
+    $leaf = Split-Path $target -Leaf
+    $lang = if ($kindInfo.Code) { $target.Substring($target.LastIndexOf('.') + 1) } else { '' }
+    $fence = if ($kindInfo.Code) { '```' } else { '~~~~' }
+
+    $sections = [Collections.Generic.List[string]]::new()
+    $sections.Add("## Task`n$Prompt")
+    $sections.Add("## Output`nReturn the complete content of ``$leaf`` in ONE fenced block opened with $fence$lang and closed with $fence. Nothing after the block. Do not abbreviate or elide any part of the file.")
+    if ($kindInfo.Code) {
+        $rules = Get-WorkspaceCodingRules
+        if ($rules) { $sections.Add("## Workspace rules`n$rules") }
+    }
+    $names = @($kindInfo.Guidelines) + @($Guideline) | Where-Object { $_ } | Select-Object -Unique
+    if ($names) { $sections.Add("## Guideline checklists`n" + ((@($names | ForEach-Object { Get-GuidelineChecklist $_ })) -join "`n`n")) }
+    if ($Api) { $sections.Add("## API signatures (generated docs)`n" + ((@(Get-ApiContext $Api)) -join "`n`n")) }
+    if ($existed) { $sections.Add("## Current $leaf`n$fence$lang`n$original`n$fence") }
+    if ($Style) { $sections.Add("## Style example - copy its usings, namespace layout, attributes and naming`n$fence$lang`n$(Read-SharedText $Style)`n$fence") }
+    foreach ($f in @(Resolve-InputFiles $Path | Sort-Object FullName -Unique)) {
+        $ext = $f.Extension.TrimStart('.')
+        $sections.Add("## Context: $([IO.Path]::GetRelativePath($WorkspaceRoot, $f.FullName))`n$fence$ext`n$(Read-SharedText $f.FullName)`n$fence")
+    }
+    $system = if ($script:Bound.ContainsKey('System')) { $System }
+    elseif ($kindInfo.Code) { 'You are a senior C# engineer in the DiGi workspace. Follow the workspace rules exactly; where they are silent, copy the style example. Output only the requested file.' }
+    else { 'You are a precise technical writer. State only what the context supports; never invent commits, numbers or results. Output only the requested text.' }
+
+    $messages = [Collections.Generic.List[object]]::new()
+    $messages.Add(@{ role = 'system'; content = $system })
+    $messages.Add(@{ role = 'user'; content = ($sections -join "`n`n") })
+
+    $info = Get-ModelInfo
+    $ctx = [int]$info.loaded_context_length
+    if (-not $ctx) { Write-Info "$Model is not loaded on $Base - run: LocalModelServer.ps1 profile apply $DefaultProfile" Red; $script:ExitCode = 1; return }
+    Write-RemoteWarning
+
+    $id = (Get-Date).ToString('yyyyMMdd-HHmmss')
+    $attempt = 0; $promptTokens = 0; $completionTokens = 0; $wall = 0.0
+    [string[]]$problems = @()
+    while ($true) {
+        $est = (Get-EstimatedTokens (($messages | ForEach-Object { $_.content }) -join "`n")) + 50
+        if ($est + $maxOut -gt $ctx) {
+            $problems = @("prompt ~$est + output $maxOut > loaded context $ctx - split the task or pass fewer -Path files")
+            break
+        }
+        $attempt++
+        Write-Info "Attempt $attempt`: ~$est prompt tokens (max output $maxOut) to $Model ..."
+        $r = Invoke-LmChat -BaseUrl $Base -ModelId $Model -Messages $messages.ToArray() -MaxTokens $maxOut -Temperature $Temperature -Label "draft-$attempt"
+        $rec = $r.Record
+        $promptTokens += [int]$rec.prompt_tokens; $completionTokens += [int]$rec.completion_tokens; $wall += [double]$rec.wall_s
+        if ($rec.http_status -ne 200) { $problems = @("request failed (HTTP $($rec.http_status)): $($rec.error)"); break }
+        $body = Get-FencedBlock $r.Content $kindInfo.Code
+        if ($null -eq $body) {
+            $problems = @("the answer held no fenced block (finish=$($rec.finish_reason), $($rec.completion_tokens) tokens, $("$($r.Content)".Length) chars) - answer with the file in one fenced block")
+        } else {
+            Write-DraftFile $target $body $bom $original
+            $problems = @(Invoke-DraftGate $target $original $kindInfo $filter)
+        }
+        if (-not $problems) { break }
+        Write-Info "  rejected: $($problems.Count) problem(s), first: $($problems[0])" Yellow
+        if ($attempt -gt $Retries) { break }
+        $messages.Add(@{ role = 'assistant'; content = [string]$r.Content })
+        $messages.Add(@{ role = 'user'; content = "The gate rejected the file:`n- $($problems -join "`n- ")`n`nReturn the complete corrected ``$leaf`` in one fenced block." })
+    }
+
+    $gate = if ($problems) { 'failed' } elseif ($attempt -eq 1) { 'passed-first' } else { 'passed-retry' }
+    $kept = $null
+    if ($gate -eq 'failed') {
+        if (Test-Path -LiteralPath $target) {
+            if (-not (Test-Path -LiteralPath $DraftFailedDir)) { $null = New-Item -ItemType Directory -Path $DraftFailedDir }
+            $kept = Join-Path $DraftFailedDir "$id-$leaf"
+            Copy-Item -LiteralPath $target -Destination $kept -Force
+        }
+        if ($existed) { [IO.File]::WriteAllBytes($target, $originalBytes) } elseif (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target }
+        $script:ExitCode = 1
+    }
+    $row = [pscustomobject][ordered]@{
+        Id = $id; Time = (Get-Date).ToString('yyyy-MM-dd HH:mm'); Kind = $Kind; Target = [IO.Path]::GetRelativePath($WorkspaceRoot, $target)
+        Model = $Model; Attempts = $attempt; Gate = $gate; PromptTokens = $promptTokens; CompletionTokens = $completionTokens
+        WallSeconds = [Math]::Round($wall, 1); Verdict = $(if ($gate -eq 'failed') { 'discarded' } else { '' }); Note = $(if ($gate -eq 'failed') { $problems[0] } else { '' })
+    }
+    Write-Ledger (@(Read-Ledger) + $row)
+    $result = [ordered]@{ Row = $row; Problems = $problems; FailedAttempt = $kept }
+    Write-Result $result {
+        Write-Info ("{0}  id={1}  attempts={2}  prompt={3:N0}  completion={4:N0}  wall={5}s  {6}" -f $gate.ToUpper(), $id, $attempt, $promptTokens, $completionTokens, $row.WallSeconds, $row.Target) $(if ($gate -eq 'failed') { 'Red' } else { 'Green' })
+        if ($gate -eq 'failed') {
+            foreach ($p in $problems | Select-Object -First 15) { Write-Info "  $p" Yellow }
+            Write-Info "Target restored. Last attempt: $(if ($kept) { $kept } else { 'none written' }) - the task goes back to the cloud model." Yellow
+        } else {
+            Write-Info "Review the diff, then record the verdict: LocalModelServer.ps1 ledger -Id $id -Verdict accepted|edited|discarded [-Note text]"
+        }
+    }
+}
+
+function Invoke-Ledger {
+    $rows = @(Read-Ledger)
+    if ($Verdict) {
+        if ($Verdict -notin $Verdicts) { Exit-Usage "-Verdict $($Verdicts -join ' | ')" }
+        if (-not $Id) { Exit-Usage 'ledger -Id <draft id> -Verdict accepted|edited|discarded [-Note text]' }
+        $row = $rows | Where-Object Id -eq $Id | Select-Object -First 1
+        if (-not $row) { Write-Info "No draft $Id in $LedgerPath" Red; $script:ExitCode = 1; return }
+        $row.Verdict = $Verdict
+        if ($Note) { $row.Note = $Note }
+        Write-Ledger $rows
+        Write-Info "Draft $Id ($($row.Kind), $($row.Target)): $Verdict" Green
+        return
+    }
+    if ($Id -or $Note) { Exit-Usage '-Id and -Note need -Verdict' }
+    # Routing evidence per kind: the last 10 judged drafts (a failed gate counts as discarded). Under 70% useful
+    # (accepted + edited) with 5 or more judged -> stop routing that kind to the local model (guideline section 8).
+    $summary = @(foreach ($g in $rows | Group-Object Kind | Sort-Object Name) {
+            $judged = @($g.Group | Where-Object Verdict | Select-Object -Last 10)
+            $useful = @($judged | Where-Object Verdict -in 'accepted', 'edited').Count
+            [pscustomobject][ordered]@{
+                Kind = $g.Name; Drafts = $g.Count
+                PassedFirst = @($g.Group | Where-Object Gate -eq 'passed-first').Count
+                PassedRetry = @($g.Group | Where-Object Gate -eq 'passed-retry').Count
+                Failed = @($g.Group | Where-Object Gate -eq 'failed').Count
+                Accepted = @($g.Group | Where-Object Verdict -eq 'accepted').Count
+                Edited = @($g.Group | Where-Object Verdict -eq 'edited').Count
+                Discarded = @($g.Group | Where-Object Verdict -eq 'discarded').Count
+                Unjudged = @($g.Group | Where-Object { -not $_.Verdict }).Count
+                UsefulLast10 = if ($judged.Count) { '{0}/{1}' -f $useful, $judged.Count } else { '-' }
+                Routing = if ($judged.Count -lt 5) { 'collecting' } elseif ($useful / $judged.Count -ge 0.7) { 'keep' } else { 'STOP - route to cloud' }
+            }
+        })
+    $unjudged = @($rows | Where-Object { -not $_.Verdict } | Select-Object -Last $Last)
+    if (@($summary | Where-Object Routing -like 'STOP*').Count) { $script:ExitCode = 1 }
+    Write-Result ([ordered]@{ Ledger = $LedgerPath; Summary = $summary; Unjudged = $unjudged }) {
+        if (-not $rows) { Write-Info "No drafts yet ($LedgerPath)."; return }
+        $summary | Format-Table -AutoSize | Out-String -Width 220
+        if ($unjudged) {
+            Write-Info 'Awaiting a verdict (ledger -Id <id> -Verdict accepted|edited|discarded):' Yellow
+            $unjudged | Format-Table Id, Kind, Gate, Attempts, Target -AutoSize | Out-String -Width 220
+        }
+    }
+}
+
 function Show-Help {
     @"
 LocalModelServer.ps1 - LM Studio / local model server helper   (base: $Base, model: $Model)
@@ -961,6 +1265,11 @@ LocalModelServer.ps1 - LM Studio / local model server helper   (base: $Base, mod
   e2e [-ReferencePath files] [-OutDir dir] Agent-sized + 2 concurrent child requests; exit 0 only with 0 errors
   sessions [<idPrefix>] [-Last N] [-Errors] [-AllModels] [-SessionRoot dir]
   mdcheck <file.md>...                     One H1, balanced fences, table columns, internal anchors
+  draft -Kind test|xmldoc|code|text -Prompt <task> -Out <file> [-Path files] [-Style file] [-Api "<Assembly>:<Match>"]
+        [-Guideline file.md] [-Project csproj] [-TestFilter expr] [-Retries 2] [-MaxTokens 12000]
+                                           Draft one file; build/test/rule gate, retries with the errors, restores on failure
+  ledger [-Last N] | -Id <id> -Verdict accepted|edited|discarded [-Note text]
+                                           Draft outcomes per kind and the routing verdict (user files\reports)
 
 Common: -Base url (LMS_BASE)  -Model id (LMS_MODEL)  -ClientPromptBudget $ClientPromptBudget  -OutputReserve $OutputReserve  -Overhead $Overhead  -CpuThreads $CpuThreads  -Json
 Settings: parameter > environment variable > user files\LocalModelServer.conf > default.
@@ -983,6 +1292,8 @@ switch ($Command) {
     'e2e' { Invoke-E2E }
     'sessions' { Invoke-Sessions }
     'mdcheck' { Invoke-MdCheck }
-    default { Exit-Usage "unknown command '$Command'. Known: help, status, preflight, profile, reasoning, logs, tokens, chat, e2e, sessions, mdcheck" }
+    'draft' { Invoke-Draft }
+    'ledger' { Invoke-Ledger }
+    default { Exit-Usage "unknown command '$Command'. Known: help, status, preflight, profile, reasoning, logs, tokens, chat, e2e, sessions, mdcheck, draft, ledger" }
 }
 exit $script:ExitCode

@@ -15,6 +15,8 @@ Always:
 - **Scripts before reading** (`DiGi.Maintenance/Scripts`): `StatusAllRepos.ps1`, `GetApi.ps1`, `TestSummary.ps1` (builds
   the library, failures only), `BuildAll.ps1 -Summary`, `CheckGuidelineRules.ps1 -Changed`; workflow skills `digi-verify`,
   `digi-status`, `digi-api`, `digi-issue`, `digi-guideline-change`.
+- **Local model first** for one-file xUnit facts, XML docs and pattern code when LM Studio has the model loaded:
+  `LocalModelServer.ps1 draft` (build/facts/rule gate) and a `ledger` verdict (`maintenance-local-model-server` §8).
 
 ## Skills — load the one matching the task (`skills/<name>/SKILL.md`)
 A skill opens with its **Checklist**; read only the `guideline.md` section a line names (incidents: `evidence.md`).

@@ -106,6 +106,8 @@ pwsh -NoProfile -File ".\LocalModelServer.ps1" reasoning show             # thin
 pwsh -NoProfile -File ".\LocalModelServer.ps1" chat -Prompt "Summarise" -Path ".\GetApi.ps1" -MaxTokens 4096   # -Reasoning budget|none
 pwsh -NoProfile -File ".\LocalModelServer.ps1" e2e                        # -ReferencePath <docs> to test with another corpus
 pwsh -NoProfile -File ".\LocalModelServer.ps1" sessions -Last 5 -Errors
+pwsh -NoProfile -File ".\LocalModelServer.ps1" draft -Kind test -Prompt "<task>" -Out <Facts\X.cs> -Project <test csproj> -Style <fact file>   # build/facts/rule gate, retries
+pwsh -NoProfile -File ".\LocalModelServer.ps1" ledger                     # draft outcomes per kind; -Id <id> -Verdict accepted|edited|discarded
 pwsh -NoProfile -File ".\LocalModelServer.ps1" mdcheck "..\documentation\AI Guidelines\Maintenance - Local Model Server.md"
 ```
 
