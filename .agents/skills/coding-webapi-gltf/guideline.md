@@ -1,6 +1,8 @@
 # Coding — WebAPI glTF
 
-ASP.NET Core Web APIs on the `DiGi.GLTF` 3D framework (engine `DiGi.GLTF.WebAPI`, consumer `DiGi.GIS.WebAPI.UI`). Scaffold
+ASP.NET Core Web APIs on the `DiGi.GLTF` 3D framework (engine `DiGi.GLTF.WebAPI`, consumers `DiGi.GIS.WebAPI.UI` and
+`DiGi.WebAPI.UI`) and the shared front-end assets of the web hosts (§4); retired targets in
+[Evidence](evidence.md). Scaffold
 from `DiGi.WebAPI.GLTF.Template` (`Coding - Project Setup.md` §1).
 
 ## Checklist
@@ -9,7 +11,9 @@ Read this first; open a section only when its line applies to the change.
 - `DiGi.GLTF.Modify.Register(typeof(Program).Assembly)`; response compression for `model/gltf-binary`?
 - New types via `IGLTFNodeConverter` in the consumer, emitting WORLD coordinates?
 - `ToSystem_Bytes(scene, batched: true)`?
-- `gltf-viewer-core.js` edited only in `DiGi.GLTF.WebAPI`, synced and committed in both repositories?
+- `gltf-viewer-core.js` edited only in `DiGi.GLTF.WebAPI`, synced and committed in every consumer?
+- Shared front-end assets edited only in their owner (`DiGi.WebAPI` / `DiGi.GLTF.WebAPI` `wwwroot`), copied by
+  `CopyDiGiWebAssets` / `CopyGLTFViewerAssets`, the copies committed in every consumer (§4)?
 - Marquee selection live in both directions; nothing reads payload normals; `shadowSide` pinned when `side` changes?
 
 ## 1. Pipeline
@@ -87,22 +91,39 @@ public class MyDomainObjectGLTFNodeConverter : GLTFNodeConverter<MyDomainObject>
 - **Converters emit WORLD coordinates** — the scene shifts the origin; pre-shifting double-shifts.
 - To match an interface, implement `IGLTFNodeConverter` directly: `CanConvert(ISerializableObject x) => x is IComponent`.
 
-## 4. Performance and the engine script
+## 4. Performance, the engine script and the shared front-end assets
 - **Batching is mandatory for large sets:** `ToSystem_Bytes(scene, batched: true)` merges geometry into one draw unit per
   alpha mode with vertex `COLOR_0`. Every vertex carries its object id in `_OBJECTID`; contiguous ranges sit in the scene
   extras `objectMap`, so selection re-tints a vertex range in O(range).
 - Parse `.glb` zero-copy; build BVH/edges after the first frame (`setTimeout(..., 0)`); `frustumCulled = true` on meshes.
 - **`gltf-viewer-core.js` is edited only in its owner `DiGi.GLTF.WebAPI/DiGi.GLTF.WebAPI/wwwroot/js/`** — the consumer copy is
-  a build artifact (`Coding - General.md` §3; `DiGi.GIS.WebAPI.UI#58` was lost that way until `#57`):
-  ```xml
-  <Target Name="CopyGLTFViewerCore" BeforeTargets="Build">
-    <Copy SourceFiles="$(ProjectDir)..\..\DiGi.GLTF.WebAPI\DiGi.GLTF.WebAPI\wwwroot\js\gltf-viewer-core.js" DestinationFolder="$(ProjectDir)wwwroot\js\" SkipUnchangedFiles="true" />
-  </Target>
-  ```
-  The copy is git-tracked: commit an engine change in both repositories. A build failing on a locked `bin\*.exe` never
+  a build artifact (`Coding - General.md` §3; `DiGi.GIS.WebAPI.UI#58` was lost that way until `#57`), copied by
+  `CopyGLTFViewerAssets` below (the former single-file target: [Evidence](evidence.md) §4).
+  The copy is git-tracked: commit an engine change in every consumer. A build failing on a locked `bin\*.exe` never
   reaches the target — confirm the two files hash-identical (CR stripped) before committing. Opt out of Razor import-map
   rewriting with `<!script type="importmap">`; the UI serves the file with a `FileVersionProvider` fingerprint (`?v=…`) — an
   unchanged fingerprint after an edit means a stale served file.
+- **Shared front-end assets — one owner each, copied at build, never edited in a copy** (the same rule as the core; a copy
+  edit is overwritten by the next build). Each owner file opens with an `// Owner:` header naming its home.
+
+  | Owner `wwwroot` | Files | Consumer target (owner `README.md`) |
+  |---|---|---|
+  | `DiGi.WebAPI/DiGi.WebAPI/wwwroot` | `css/digi-web.css` (site shell, `gis-*` classes, `.jt-*` inspector, `.gis-modal*`), `js/json-tree.js`, `js/http-refusal.js` | `CopyDiGiWebAssets` |
+  | `DiGi.GLTF.WebAPI/DiGi.GLTF.WebAPI/wwwroot` | `js/gltf-viewer-core.js`, `js/gltf-viewer-panels.js` (`fetchGlb`, `initLightingPanel`, `fillProperties`, `fillSceneInfo`, `initSidePanels`, `initCardFolding`, `showJsonModal`), `css/gltf-viewer.css` | `CopyGLTFViewerAssets` |
+
+  ```xml
+  <Target Name="CopyGLTFViewerAssets" BeforeTargets="Build">
+    <ItemGroup>
+      <GLTFViewerAsset Include="$(ProjectDir)..\..\DiGi.GLTF.WebAPI\DiGi.GLTF.WebAPI\wwwroot\**\*.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(GLTFViewerAsset)" DestinationFiles="@(GLTFViewerAsset->'$(ProjectDir)wwwroot\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+  ```
+  `CopyDiGiWebAssets` is the same with `DiGi.WebAPI\DiGi.WebAPI\wwwroot`. A page links `digi-web.css`, then
+  `gltf-viewer.css`, then its own sheet, and maps `gltf-viewer-core`, `gltf-viewer-panels`, `json-tree` and `http-refusal`
+  in its import map. Consumers: `DiGi.WebAPI.UI` (digi.digiproject.uk, reference host) and `DiGi.GIS.WebAPI.UI` (both
+  targets since DiGi.GIS.WebAPI.UI#99). An owner change is committed in the owner **and** in every consumer's copy (rebuild
+  the consumer, then commit).
 
 ## 5. What the batched payload does not carry (DiGi.GIS.WebAPI.UI#43)
 - **No `NORMAL` attribute.** `GLTFLoader` sets `material.flatShading = true`, so lighting looks right, but any shader reading
