@@ -163,6 +163,9 @@ county in either request.
   `Coding - WebAPI Contracts.md` §5). Route names follow `Name = $"{nameof(OrtoDatasController)}_{nameof(NextBuilding2DReferencesAsync)}"`.
 - `POST acknowledgebuilding2dreferences` takes `[FromBody] IEnumerable<long>? ids` (400 when null/empty), answers 500 for a
   negative result, otherwise `Ok(count)`.
+- **Both POST actions answer 401 without the `key` header** (`Query.IsAuthorized`, deny by default; DiGi.GIS.WebAPI#111):
+  a claim and an acknowledgment change the queue. The worker sends the key through `GISWebAPIManager.CreateHttpClient`,
+  so every machine running the download task needs `Key` in its `GIS_WebAPI_Client.conf`, equal to the server's.
 - Worker loop:
   ```csharp
   while (postResponse_References?.Result is List<Building2DReference> references && references.Count > 0)
