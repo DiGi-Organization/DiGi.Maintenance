@@ -11,6 +11,7 @@ independent issues. Canonical example, *External Components Area*: parent
 [DiGi.GIS.IO #11](https://github.com/DiGi-Organization/DiGi.GIS.IO/issues/11) (column definitions) ·
 [DiGi.GIS.PostgreSQL #82](https://github.com/DiGi-Organization/DiGi.GIS.PostgreSQL/issues/82) (computation + task) ·
 [DiGi.GIS.PostgreSQL.UI #12](https://github.com/DiGi-Organization/DiGi.GIS.PostgreSQL.UI/issues/12) (UI task).
+Incidents: [Evidence](evidence.md).
 
 ## 1. When
 The feature spans two or more repositories (or coordinated workstreams: definitions → computation → UI), the shared design
@@ -29,11 +30,13 @@ single-workstream work stays a plain issue.
    ```markdown
    | Repository | Issue | Scope |
    |---|---|---|
-   | DiGi.GIS.IO | #11 | `External Components Area` category + 35 static `Column.External*` fields (+ helper) |
-   | DiGi.GIS.PostgreSQL | #82 | `Modify.Update_ExternalComponentsArea` classification + background task |
-   | DiGi.GIS.PostgreSQL.UI | #12 | UI wrapper task, options window, registration in `VisualBackgroundTasks.cs` |
+   | DiGi.GIS.IO | DiGi-Organization/DiGi.GIS.IO#11 | `External Components Area` category + 35 static `Column.External*` fields (+ helper) |
+   | DiGi.GIS.PostgreSQL | DiGi-Organization/DiGi.GIS.PostgreSQL#82 | `Modify.Update_ExternalComponentsArea` classification + background task |
+   | DiGi.GIS.PostgreSQL.UI | DiGi-Organization/DiGi.GIS.PostgreSQL.UI#12 | UI wrapper task, options window, registration in `VisualBackgroundTasks.cs` |
    ```
-   One row per child, **in dependency order**; bare `#number`; a one-line scope naming the key types/methods.
+   One row per child, **in dependency order**; the full `DiGi-Organization/<Repository>#<number>` reference, never a bare
+   `#number` — GitHub resolves a bare number in the parent's own repository, so a child elsewhere links to the wrong issue
+   (DiGi.GLTF.WebAPI#2 linked `#3` of DiGi.GLTF to DiGi.GLTF.WebAPI#3); a one-line scope naming the key types/methods.
 4. `## Decisions` — naming and collision calls, boundary ownership, explicit out-of-scope and follow-ups.
 5. `## Acceptance criteria` — **end-to-end**, not per repository.
 
