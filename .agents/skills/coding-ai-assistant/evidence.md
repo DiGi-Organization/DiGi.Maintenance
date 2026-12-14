@@ -45,6 +45,15 @@ Paths are workspace-relative.
 | 8 | No per-user turn rate or token budget exists. The only bounds are sessions per user, the message length and `MaxToolIterations` per turn | `HarnessChatController.MessageAsync`; `Constants/Default.cs` |
 | 8 | The View3D edit endpoints answer 503 at once while the shared gate is held, and a model tends to retry at once | `DiGi.WebAPI.UI/DiGi.WebAPI.UI/Controllers/View3DEditController.cs` L82–84, L154–156 |
 
+### Sign-in for digi.digiproject.uk (DiGi.WebAPI.UI#6, 2026-12-14)
+§3.4 used to read "Today that host has no sign-in at all". The relay was moved out of DiGi.GIS.WebAPI.UI (its
+`UserController`, `Create.UserTokenCookieOptions`, `UserLoginParameter`, `Query.TokenString`, the `User*Uri` constants
+and `user.js`) into the new repository DiGi.User.WebAPI.UI, and both hosts reference it.
+| § | Finding | Evidence |
+|---|---|---|
+| 3.5 | The GIS `RefreshAsync` and `LogoutAsync` had no body and no `[Consumes]`, so a cross-site form POST reached them. With `[Consumes("application/json")]` added, a POST with no `Content-Type` still reached `LoginAsync` (answered 401 from the empty body instead of 415). The JSON-only fact failed until `HasJsonContentType()` was checked in every POST action | `DiGi.User.WebAPI.UI/DiGi.User.WebAPI.UI/Classes/Controller/UserController.cs`; `DiGi.Test/DiGi.User.WebAPI.UI.xUnit/Facts/UserController_JsonOnly.cs` |
+| 3.4 | The GIS resolver read the session by itself and swallowed every exception, so a requested cancellation read as "not signed in". `Query.UserEmailAsync` rethrows it; a pre-cancelled token was not observed by the stub handler until the request path called `ThrowIfCancellationRequested()` | `DiGi.User.WebAPI.UI/DiGi.User.WebAPI.UI/Query/UserServiceResponseAsync.cs`; `DiGi.Test/DiGi.GIS.WebAPI.UI.xUnit/Facts/GISHarnessHost.cs` |
+
 ### Not re-verified
 The #98 claims about the sandbox (AppContainer under the IIS app-pool identity, ACL loss in `SyncDirectory.ps1`, worker
 memory) are untested by design: they are Phase 0 of #98 and need the production web server (#98 R19).

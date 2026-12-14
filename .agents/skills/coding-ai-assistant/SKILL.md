@@ -21,7 +21,8 @@ with file and line references: [Evidence](evidence.md).
 Read this first; open a section only when its line applies to the change.
 - Treat model output as hostile input and tool data as possibly injected. Tools act with the signed-in user's own credential, never more (§1).
 - No anonymous chat. `Harness.json` `AllowedUserIds` empty = **everyone**; a capability allowlist (scripting, client tools) denies by default and uses its own key name (§3).
-- A new host needs a real sign-in. `digi_user_token` is a host-only cookie of gis.digiproject.uk; another subdomain never sees it (§3).
+- A new host needs a real sign-in: reference DiGi.User.WebAPI.UI (its own host-only cookie), never widen `digi_user_token` to the parent domain (§3).
+- Every relay or chat POST is JSON only. `[Consumes]` lets a request with no `Content-Type` through, so check `HasJsonContentType()` too (§3).
 - Server tools: errors are results, only a requested cancellation is rethrown, fixed base URI, allowlisted writes, `Bearer` = the user's token (§4).
 - Capability text goes in tool descriptions, not in the cached per-host system prompt (§4).
 - Client tools: host-owned definitions, a dedicated event after the pending call is registered, server-side ordering, `toolresults` outside the session lock, a session `Closed` token (§5).

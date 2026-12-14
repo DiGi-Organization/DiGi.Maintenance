@@ -16,7 +16,8 @@ with file and line references: [Evidence](evidence.md).
 Read this first; open a section only when its line applies to the change.
 - Treat model output as hostile input and tool data as possibly injected. Tools act with the signed-in user's own credential, never more (§1).
 - No anonymous chat. `Harness.json` `AllowedUserIds` empty = **everyone**; a capability allowlist (scripting, client tools) denies by default and uses its own key name (§3).
-- A new host needs a real sign-in. `digi_user_token` is a host-only cookie of gis.digiproject.uk; another subdomain never sees it (§3).
+- A new host needs a real sign-in: reference DiGi.User.WebAPI.UI (its own host-only cookie), never widen `digi_user_token` to the parent domain (§3).
+- Every relay or chat POST is JSON only. `[Consumes]` lets a request with no `Content-Type` through, so check `HasJsonContentType()` too (§3).
 - Server tools: errors are results, only a requested cancellation is rethrown, fixed base URI, allowlisted writes, `Bearer` = the user's token (§4).
 - Capability text goes in tool descriptions, not in the cached per-host system prompt (§4).
 - Client tools: host-owned definitions, a dedicated event after the pending call is registered, server-side ordering, `toolresults` outside the session lock, a session `Closed` token (§5).
@@ -78,16 +79,31 @@ Read this first; open a section only when its line applies to the change.
    "nobody" in another. Add a fact for each meaning.
 3. **Kill switches:** `"Enabled": false` in the committed `files/Harness.json` and in each capability config. The real
    file with the provider keys is in `user files/` (`Coding - General.md` §3). Never print it.
-4. **User identity per host.** `digi_user_token` is written by `DiGi.GIS.WebAPI.UI` `UserController` with no `Domain`
-   (`Create.UserTokenCookieOptions`: `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`). It is a **host-only cookie of
-   gis.digiproject.uk**, so digi.digiproject.uk (DiGi.WebAPI.UI) never receives it. Today that host has no sign-in at all.
-   The fix is to give the new host its own login relay (the GIS `UserController` pattern, moved to a shared library
-   rather than copied), with its own host-only cookie. Do **not** widen the cookie to `.digiproject.uk`. That sends the
-   session token to every subdomain, including the API and any third-party app behind the proxy, and `SameSite=Lax`
-   gives no protection between sibling subdomains.
-5. **CSRF:** the chat's POST actions rely on `SameSite=Lax` plus a JSON body. A cross-site form cannot send
-   `application/json` without a CORS preflight. Keep `[FromBody] JsonObject` (JSON only) on every new POST, including
-   `toolresults`. Never accept form posts there.
+4. **User identity per host: the shared sign-in relay.** `digi_user_token` is written with no `Domain`
+   (`Create.UserTokenCookieOptions`: `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`), so it is a **host-only cookie**:
+   each host that signs users in gets its own, and gis.digiproject.uk's never reaches digi.digiproject.uk. The relay
+   lives in **DiGi.User.WebAPI.UI** (DiGi.WebAPI.UI#6), used by both DiGi.GIS.WebAPI.UI and DiGi.WebAPI.UI. A host that
+   needs a sign-in:
+   - references `DiGi.User.WebAPI.UI.dll` by `HintPath`, and copies its `wwwroot` (`user.js`) into its own at build;
+   - calls `DiGi.User.WebAPI.UI.Modify.InitializeAsync(services)` (the named HTTP client, 10 s timeout). Its
+     `UserController` is found as an application part and serves `/login`, `user/login`, `user/me`, `user/session`,
+     `user/session/refresh` and `user/logout`;
+   - supplies `Views/User/Login.cshtml` (form `gis-login-form`, `digiUser.setupLoginForm`) and its header control;
+   - resolves the user with `Query.UserEmailAsync(httpContext, httpClientFactory, cancellationToken)`: the session
+     email, or null when there is no cookie, the token is refused or the service is unreachable (fail closed). Only a
+     requested cancellation is rethrown. `GISHarnessHost.UserAsync` is the example.
+
+   The library is **never** a DiGi.WebAPI.WindowsService extension: `Deploy.ps1` copies `DiGi.User.WebAPI\bin` into
+   `extensions\user`, and its `user/login` would collide with the service's own. Do **not** widen the cookie to
+   `.digiproject.uk`. That sends the session token to every subdomain, including the API and any third-party app behind
+   the proxy, and `SameSite=Lax` gives no protection between sibling subdomains.
+5. **CSRF:** the chat's and the relay's POST actions rely on `SameSite=Lax` plus a JSON body. A cross-site form cannot
+   send `application/json` without a CORS preflight. Keep `[FromBody] JsonObject` (JSON only) on every new POST,
+   including `toolresults`. Never accept form posts there. **Trap:** `[Consumes("application/json")]` refuses a wrong
+   content type but lets a request with **no** `Content-Type` through, and an action without a body (`logout`,
+   `session/refresh`) accepts it. Check `Request.HasJsonContentType()` and answer 415, as `UserController` does; its
+   `user.js` posts `{}` as JSON to those actions. Detection: `rg -n "HttpPost" -A3 <Controller>.cs` and look for a body
+   parameter or the check. Fact: a `TestServer` request per content type, including none (`UserController_JsonOnly`).
 
 ## 4. Server tools (`ITool`)
 1. **Shape:** `Classes/Tools/<Name>Tool.cs` in DiGi.Harness when generic, in the host when host-specific. Each tool has a
@@ -274,5 +290,5 @@ Verified on 2026-12-14 against the 0.8.0 branches; details and line references a
 |---|---|---|
 | DiGi.GIS.WebAPI.UI#98 (scripted objects) | Parked; premises and the 2026-11-30 review hold | Add the attachment copy in `RunTurnAsync` to G1 (§6.6). Name the scripting allowlist key so it is not `AllowedUserIds` (§3.2). Share the session `Closed` token with #3 (§5.5) |
 | DiGi.Harness.WebAPI#3 (client tools) | Open, sound in outline | Host-owned definitions instead of client ones (§5.1). Event after registration (§5.2). `toolresults` outside the session lock, plus 413 (§5.3). Server-side ordering instead of page queueing (§5.4). `Closed` token for delete and eviction (§5.5) |
-| DiGi.WebAPI.UI#5 (3D View agent) | Parked; DiGi.WebAPI.UI#4 is closed, DiGi.Harness.WebAPI#3 still open | **Also blocked by a sign-in for digi.digiproject.uk** (§3.4): a separate issue. Fix the adapter (§5.6). Use the agent tool allowlist (§5.7). Add an explicit `AllowedUserIds` and a per-user budget (§3.2, §8). Record the host in `Coding - Deployed WebAPI.md` §5 when it is deployed |
+| DiGi.WebAPI.UI#5 (3D View agent) | Parked; DiGi.WebAPI.UI#4 is closed, DiGi.Harness.WebAPI#3 still open | The sign-in for digi.digiproject.uk (DiGi.WebAPI.UI#6) is built on 0.8.0 through DiGi.User.WebAPI.UI (§3.4); its `View3DHarnessHost.UserAsync` uses `Query.UserEmailAsync`. Fix the adapter (§5.6). Use the agent tool allowlist (§5.7). Add an explicit `AllowedUserIds` and a per-user budget (§3.2, §8). Record the host in `Coding - Deployed WebAPI.md` §5 when it is deployed |
 | Ordering | — | #98 and #3 both change `HarnessChatController.MessageAsync`, `ChatSession`, `RunTurnAsync` and `harness-chat-core.js`. Land #3's `Closed` token and wiring first, then #98's attachments on top. One host may offer both server and client tools |
