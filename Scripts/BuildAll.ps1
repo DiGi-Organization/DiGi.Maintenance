@@ -68,6 +68,7 @@ $solutionOrder = @(
 	"DiGi.Harness\DiGi.Harness.slnx",
 	"DiGi.Harness.WebAPI\DiGi.Harness.WebAPI.slnx",
 	"DiGi.User.WebAPI\DiGi.User.WebAPI.slnx",
+	"DiGi.User.WebAPI.UI\DiGi.User.WebAPI.UI.slnx",
 	"DiGi.Typology\DiGi.Typology.slnx",
 	"DiGi.Log\DiGi.Log.slnx",
 	"DiGi.SQLite\DiGi.SQLite.slnx",
