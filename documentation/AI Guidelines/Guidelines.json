@@ -110,6 +110,12 @@
       "route": "API-key tiered authorization (deny by default, `key` header), the host's authentication pipeline"
     },
     {
+      "file": "Coding - WebAPI Access Tokens.md",
+      "category": "Coding",
+      "description": "Use when accepting or using a personal access token (digi_pat_) - opt-in per route and scope, hash-only storage, Settings page copy fallback, never print, create or put one in a URL.",
+      "route": "Personal access tokens (digi_pat_): accept one on a route, a new scope, the Settings page, a script or AI model calling with one"
+    },
+    {
       "file": "Coding - AI Assistant.md",
       "category": "Coding",
       "description": "Use when building or extending the AI Assistant (DiGi.Harness tools, browser client tools, generated code) - the model is no security boundary, empty AllowedUserIds = everyone, host-only sign-in cookie, sandbox only.",
