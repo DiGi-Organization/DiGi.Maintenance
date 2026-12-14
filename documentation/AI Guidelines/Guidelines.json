@@ -110,6 +110,12 @@
       "route": "API-key tiered authorization (deny by default, `key` header), the host's authentication pipeline"
     },
     {
+      "file": "Coding - AI Assistant.md",
+      "category": "Coding",
+      "description": "Use when building or extending the AI Assistant (DiGi.Harness tools, browser client tools, generated code) - the model is no security boundary, empty AllowedUserIds = everyone, host-only sign-in cookie, sandbox only.",
+      "route": "AI Assistant / harness chat — server `ITool`s, browser client tools, sandboxed generated code, allowlists, prompt injection, provider data"
+    },
+    {
       "file": "Coding - Deployed WebAPI.md",
       "category": "Coding",
       "description": "Use when checking a change against api.digiproject.uk or deciding which server runs what - per-prefix Swagger, build lag, cold-partition timeouts, log locations; manual curl only.",
