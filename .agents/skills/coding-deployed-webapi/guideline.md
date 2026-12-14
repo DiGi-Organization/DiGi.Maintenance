@@ -151,7 +151,7 @@ curl.exe -s -H "key: <key>" "https://api.digiproject.uk/information/endpoints?in
 | Role | Runs | Reached through |
 |---|---|---|
 | **Database server** (separate, stronger) | production PostgreSQL; `DiGi.WebAPI.WindowsService` with the GIS Web API and `extensions\*`; deployed tools (`bodyplan.Importer`, the tray application). **No development tooling** — no Visual Studio, source, builds or xUnit | `https://api.digiproject.uk` |
-| **Web server** | `DiGi.GIS.WebAPI.UI` under IIS; no development tooling | `https://gis.digiproject.uk` |
+| **Web server** | `DiGi.GIS.WebAPI.UI` and `DiGi.WebAPI.UI` (the JSON 3D View host, sign-in through `DiGi.User.WebAPI.UI`) under IIS; no development tooling | `https://gis.digiproject.uk`, `https://digi.digiproject.uk` |
 | **Reverse proxy** (Raspberry Pi on the LAN) | nginx on 80/443: TLS for every public host (Let's Encrypt, certbot webroot), routed by SNI to the database server (`api`), the web server (`gis`, `bodyplan`) and others; Nextcloud (`cloud`) on Apache behind it on loopback | every public hostname; the backends see only its LAN address |
 | **Development / test machines** | editing, builds, `DiGi.Test`, development databases behind `*.conf` | — never production (`Coding - PostgreSQL.md` §6) |
 
