@@ -16,6 +16,10 @@ Investigate issue XXX. Write a thorough, step-by-step implementation plan format
 
 Review the implementation plan proposed in issue XXX to ensure it strictly aligns with the project guidelines in "GitHub\DiGi\DiGi.Maintenance\documentation\AI Guidelines\README.md". Prepare for implementation
 
+## ADDITIONAL TOOLS
+
+Use model server "GitHub\DiGi\DiGi.Maintenance\documentation\AI Guidelines\Maintenance - Local Model Server.md" and agentic approach where feasible
+
 ## CHECK
 
 Double check for potential issues and bugs
