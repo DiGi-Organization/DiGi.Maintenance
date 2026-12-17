@@ -20,6 +20,7 @@ Read this first; open a section only when its line applies to the check.
 - `itembyreference` takes the cadastral reference and always `countyid`; pass every filter explicitly — unknown parameters are not rejected (§4).
 - `000` on every call of a sweep is a client bug (CRLF id list) until proven otherwise (§4).
 - Measure a limit and read a log on the machine that ran the code: database server = PostgreSQL + GIS Web API + deployed tools, web server = `DiGi.GIS.WebAPI.UI`; tests never run on a server (§5).
-- Every public host goes through the nginx reverse proxy, which must pass a client disconnect on; `Server:` on a response names the proxy, not the backend (§5).
+- Every public host goes through Cloudflare (Free plan) and then the nginx reverse proxy, which must pass a client disconnect on; `Server:` on a response names the proxy, not the backend (§5).
+- A 413, 524, 429 or an HTML page where JSON was expected: check Cloudflare's Free-plan limits first (100 MB request body, 100 s origin response) — the backend may never have seen the request (§5).
 
 **Sections (rules in full, code, traps):** [guideline.md](guideline.md) - before changing code a checklist line covers, read the section it names.
