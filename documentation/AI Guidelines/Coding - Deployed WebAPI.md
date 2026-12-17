@@ -15,7 +15,8 @@ Read this first; open a section only when its line applies to the check.
 - `itembyreference` takes the cadastral reference and always `countyid`; pass every filter explicitly — unknown parameters are not rejected (§4).
 - `000` on every call of a sweep is a client bug (CRLF id list) until proven otherwise (§4).
 - Measure a limit and read a log on the machine that ran the code: database server = PostgreSQL + GIS Web API + deployed tools, web server = `DiGi.GIS.WebAPI.UI`; tests never run on a server (§5).
-- Every public host goes through the nginx reverse proxy, which must pass a client disconnect on; `Server:` on a response names the proxy, not the backend (§5).
+- Every public host goes through Cloudflare (Free plan) and then the nginx reverse proxy, which must pass a client disconnect on; `Server:` on a response names the proxy, not the backend (§5).
+- A 413, 524, 429 or an HTML page where JSON was expected: check Cloudflare's Free-plan limits first (100 MB request body, 100 s origin response) — the backend may never have seen the request (§5).
 
 ## 1. Endpoints & Swagger
 - Base URL `https://api.digiproject.uk` (root `/` answers 404).
@@ -152,10 +153,21 @@ curl.exe -s -H "key: <key>" "https://api.digiproject.uk/information/endpoints?in
 |---|---|---|
 | **Database server** (separate, stronger) | production PostgreSQL; `DiGi.WebAPI.WindowsService` with the GIS Web API and `extensions\*`; deployed tools (`bodyplan.Importer`, the tray application). **No development tooling** — no Visual Studio, source, builds or xUnit | `https://api.digiproject.uk` |
 | **Web server** | `DiGi.GIS.WebAPI.UI` and `DiGi.WebAPI.UI` (the JSON 3D View host, sign-in through `DiGi.User.WebAPI.UI`) under IIS; no development tooling | `https://gis.digiproject.uk`, `https://digi.digiproject.uk` |
+| **Edge proxy** (Cloudflare, Free plan) | Cloudflare in front of every public host: TLS to clients, gzip/Brotli compression of responses, its own error and challenge pages | every public hostname; responses carry `Server: cloudflare` and `CF-Ray` |
 | **Reverse proxy** (Raspberry Pi on the LAN) | nginx on 80/443: TLS for every public host (Let's Encrypt, certbot webroot), routed by SNI to the database server (`api`), the web server (`gis`, `bodyplan`) and others; Nextcloud (`cloud`) on Apache behind it on loopback | every public hostname; the backends see only its LAN address |
 | **Development / test machines** | editing, builds, `DiGi.Test`, development databases behind `*.conf` | — never production (`Coding - PostgreSQL.md` §6) |
 
 The tray application (`DiGi.GIS.PostgreSQL.UI`) is installed on **both** servers; a task runs where it was started.
+- **Cloudflare's Free plan sets hard limits in front of every host** (owner decision 2026-12-17, DiGi.Node Q8). A
+  request body above **100 MB** gets Cloudflare's **413**; an origin that sends no response byte within **100 s** gets
+  Cloudflare's **524**, while the backend may still be working and finish unseen; rate and bot rules answer **429**,
+  403 or a challenge page. All of these are HTML, not JSON, and never reach the backend's log.
+  - Rule: upload in parts below 100 MB, keep every request under 90 s (long work runs asynchronously), and treat HTML
+    where JSON was expected as a proxy rejection, logged with the `CF-Ray` id.
+  - Check: the `CF-Ray` and `Server: cloudflare` headers on the failing response; the request missing from the
+    backend's log. Values are the Free plan's on 2026-12-17; re-check the plan page.
+  - Compression to clients is Cloudflare's; `DiGi.WebAPI.WindowsService` does not compress, so the uplink from the LAN
+    carries uncompressed JSON unless nginx gzips (`gzip_proxied any; gzip_types application/json;`).
 Hardware is deliberately not recorded — read it at measurement time and cite the measurement (issue comment, date).
 - **The reverse proxy must pass a client disconnect on.** Otherwise `HttpContext.RequestAborted` never fires and every
   abandoned request runs to completion, however well the endpoint passes its token down. Apache `mod_proxy_http` did
