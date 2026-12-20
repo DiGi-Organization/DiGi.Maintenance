@@ -45,6 +45,7 @@ $solutionOrder = @(
 	"DiGi.Laya\DiGi.Laya.slnx",
 	"DiGi.Unit\DiGi.Unit.slnx",
 	"DiGi.Math\DiGi.Math.slnx",
+	"DiGi.Node\DiGi.Node.slnx",
 	"DiGi.User\DiGi.User.slnx",
 	"DiGi.BDL\DiGi.BDL.slnx",
 	"DiGi.Weather\DiGi.Weather.slnx",
