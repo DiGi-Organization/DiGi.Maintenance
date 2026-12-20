@@ -13,12 +13,12 @@ Paths are workspace-relative.
 
 ## Checklist
 Read this first; open a section only when its line applies to the change.
-- Who owns what: format and storage in DiGi.User.WebAPI, scopes and the validator interface in DiGi.WebAPI, the relay and `user.js` in DiGi.User.WebAPI.UI, the page in the host (§1).
+- Who owns what: format and storage in DiGi.User.WebAPI, scopes and the validator interface in DiGi.WebAPI, the relay, `user.js` and the settings views in DiGi.User.WebAPI.UI; the tabs a host offers (§1).
 - Secret = `digi_pat_` + 32 random bytes Base64url; only the SHA-256 hex is stored; shown once; 1–365 days (default 90); at most 10 active (§2).
 - Management routes (`user/accesstokens`) are `[Authorize]` session-only; a revoke of another user's token answers 404 (§2).
 - A route accepts a token only through `Query.UserEmailAsync(..., AccessTokenScope.<X>, ...)`; every other route keeps `GetUserEmail` (§3).
 - A new scope: a constant in `DiGi.WebAPI.Constants.AccessTokenScope` (added, never renamed — stored with every token), allowed in `CreateAccessTokenAsync`, one fact per route (§3).
-- Settings page: host markup with the `data-role` hooks plus `digiUser.setupAccessTokens('<section id>')`; never fork `user.js` (§4).
+- Settings tab: the shared view's markup with the `data-role` hooks plus `digiUser.setupAccessTokens('<section id>')` at `/settings/integrations`; never fork `user.js` (§4).
 - Copy needs the `execCommand('copy')` fallback; `display:flex` beats `hidden`; a stacked label's margin breaks `align-items:flex-end` (§4).
 - Using a token: the user creates and saves it outside every repository; send `Authorization: Bearer`; check a token file's shape without printing it (§5).
 - A 401 with a token: wrong file content, wrong scope, expired or revoked, or a route that does not opt in — diagnose in that order (§5).
@@ -33,7 +33,7 @@ Read this first; open a section only when its line applies to the change.
 | Contract | `DiGi.WebAPI/…/Interfaces/IAccessTokenValidator.cs`, `Constants/AccessTokenScope.cs` | the only types a resource service references |
 | Resource route | e.g. `DiGi.GIS.WebAPI/…/Query/UserEmailAsync.cs`, `OrtoAreaController` (`areas`, `labelsexport`) | opt-in per route |
 | Relay + script | `DiGi.User.WebAPI.UI/…/UserController.cs` (`user/accesstokens`), `wwwroot/js/user.js` (`setupAccessTokens`) | the browser's only way in |
-| Page | host, e.g. `DiGi.GIS.WebAPI.UI/…/Views/User/Settings.cshtml` + `gis-theme.css` | markup and style only |
+| Page | shared view `DiGi.User.WebAPI.UI/…/Views/User/SettingsIntegrations.cshtml`, shown at `/settings/integrations`; a host may override it at the same path | markup and style only |
 
 `IAccessTokenValidator` lives in DiGi.WebAPI so a resource service never references DiGi.User.WebAPI: the user extension
 registers it (`Modify/InitializeAsync.cs`: `AddSingleton<IAccessTokenValidator>(… new UserAccessTokenValidator(…))`), and
@@ -75,9 +75,11 @@ a controller takes it as an **optional** constructor parameter — `null` (user 
    and `POST user/accesstokens/revoke` (`{"Id"}`) — a JSON POST, not a DELETE, so the relay's JSON content-type check
    guards it (`Coding - AI Assistant.md` §4–5). Each forwards the session cookie as `Bearer`; the token is created for the
    visitor the cookie names, nothing in the body can choose another.
-2. **Host markup:** a `<section id="…">` with a `form` (`tokenName`, `tokenDays`), `[data-role="secret"]` holding a
+2. **Markup in the shared view:** a `<section id="…">` with a `form` (`tokenName`, `tokenDays`), `[data-role="secret"]` holding a
    read-only `[data-role="secret-value"]` input and a `[data-role="copy"]` button, `[data-role="status"]`,
-   `[data-role="list"]`, `[data-role="empty"]`; then `digiUser.setupAccessTokens('<section id>')`.
+   `[data-role="list"]`, `[data-role="empty"]`; then `digiUser.setupAccessTokens('<section id>')`. The markup ships in
+   DiGi.User.WebAPI.UI as `Views/User/SettingsIntegrations.cshtml` at `/settings/integrations` instead of in each host,
+   and a host may override it by placing its own view at the same path (D50); the hooks and the function name are unchanged.
 3. **`user.js` has one owner**, DiGi.User.WebAPI.UI: hosts copy its `wwwroot` at build (`CopyUserAssets` target) and keep
    their committed copies byte-identical (DiGi.GIS.WebAPI.UI, DiGi.WebAPI.UI). Fix the owner, then copy;
    `cmp` the copies before committing.
@@ -85,7 +87,9 @@ a controller takes it as an **optional** constructor parameter — `null` (user 
    focused, in an embedded browser or outside a secure context. Fall back to selecting the field and
    `document.execCommand('copy')` inside the same click, and say whether it worked; selecting alone copies nothing
    (DiGi.User.WebAPI.UI#1).
-5. **CSS traps** (`gis-theme.css` `.gis-token-secret`): `display:flex` overrides the `hidden` attribute — restate
+5. **CSS traps** — the card's style ships with the views in `DiGi.User.WebAPI.UI/wwwroot/css/settings.css` (copied into
+   each host's `wwwroot/css` at build; `.settings-token-secret`, `.settings-field-label`), while `gis-theme.css` still
+   carries the GIS theme's own `.gis-token-secret` and `.gis-field-label`: `display:flex` overrides the `hidden` attribute — restate
    `[hidden] { display:none }`; a stacked `.gis-field-label` keeps a bottom margin, and `align-items:flex-end` aligns
    margin boxes, so the button sits that margin below the input — zero the label's margin inside the row.
 

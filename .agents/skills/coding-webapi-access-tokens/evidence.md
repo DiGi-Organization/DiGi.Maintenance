@@ -3,6 +3,14 @@
 Incidents and measurements behind [Coding - WebAPI Access Tokens.md](../Coding%20-%20WebAPI%20Access%20Tokens.md), keyed by
 its sections. Read only when a rule is disputed or changed.
 
+## §1 — The token card moved out of the host's settings page (2026-12-20)
+The Page row named the host's page, e.g. `DiGi.GIS.WebAPI.UI/…/Views/User/Settings.cshtml` + `gis-theme.css`. The card
+moved into the shared view `DiGi.User.WebAPI.UI/…/Views/User/SettingsIntegrations.cshtml` at `/settings/integrations`
+(D50): both hosts deleted their `Settings.cshtml`, list Account, Integrations and Nodes in `SettingsTabs`, and the card's
+style moved to `settings.css` shipped with the views (DiGi-Organization/DiGi.User.WebAPI.UI#2,
+DiGi-Organization/DiGi.GIS.WebAPI.UI#102, DiGi-Organization/DiGi.WebAPI.UI#9). The `data-role` hooks and
+`digiUser.setupAccessTokens('<section id>')` are unchanged, so `user.js` needed no change for the move itself.
+
 ## §4.4 — Copy selected the token but copied nothing (2026-12-14)
 The first Settings page (DiGi.GIS.WebAPI.UI 1f3ef6f) called `navigator.clipboard.writeText` and, in its `catch`, only
 selected the field. The user saw the text highlighted, pasted, and got whatever was on the clipboard before. Reproduced on
