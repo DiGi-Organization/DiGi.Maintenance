@@ -333,3 +333,27 @@ PowerShell -ExecutionPolicy Bypass -File ".\ExplainOrtoDatasRetire.ps1" -Root "<
 PowerShell -ExecutionPolicy Bypass -File ".\ExplainOrtoDatasRetire.ps1" -ConfPath "<path>\GIS_PostgreSQL_Storage.conf" -CountyId 17371
 ```
 
+### Setup the node_main Database (one-time, per server)
+Creates what DiGi.Node needs before any table exists (DiGi.Maintenance#23): the database `node_main`, the
+schema `node` inside it and the role `digi_node` that owns both. Nothing else - no tables (the converter of
+DiGi.Node#5 creates them), no grants anywhere, and not one statement against the user database: `digi_node`
+gets every right from ownership alone. The connection comes from a `Node_PostgreSQL_Main.conf` (production)
+or `Node_PostgreSQL_Test.conf` (the facts) with the keys `HOST`, `PORT`, `USERNAME`, `PASSWORD`, `DATABASE`;
+without `-ConfPath` every `user files` folder under the workspace is searched for one. A conf naming another
+user or database is refused before a connection is opened, so pointing the script at the user-database conf
+exits 2. `PASSWORD` is read from the conf and passed to psql through the process environment only - never
+printed, never written to a file; the privileged password (default user `postgres`) is prompted for, hidden,
+and only when something is missing. The script asks for a confirmation naming the server first and is never
+run against production without the owner. It keeps every object it finds - an existing database, schema or
+role is never recreated or dropped, and a wrong owner or an over-privileged role is reported with the
+command that fixes it (exit 1, nothing changed). Idempotent: a second run changes nothing and needs no
+privileged password. Exits 0 on success or a user cancel, 1 when the server refused or an object is wrong,
+2 on an invalid invocation. Needs psql 15 or newer.
+```powershell
+# Test server - the conf the facts read, kept in the git-ignored DiGi.Test/user files/
+PowerShell -NoProfile -ExecutionPolicy Bypass -File ".\SetupNodeDatabase.ps1" -ConfPath "<workspace>\DiGi.Test\user files\Node_PostgreSQL_Test.conf"
+
+# Production - in person, with the owner; the conf is written by the owner
+PowerShell -NoProfile -ExecutionPolicy Bypass -File ".\SetupNodeDatabase.ps1" -ConfPath "<workspace>\DiGi.Node\user files\Node_PostgreSQL_Main.conf"
+```
+
