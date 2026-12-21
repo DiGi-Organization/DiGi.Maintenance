@@ -1030,6 +1030,24 @@ function Get-RepositoryName([string]$FullPath) {
     if ($first -like 'DiGi.*' -and (Test-Path -LiteralPath (Join-Path $WorkspaceRoot "$first\.git"))) { $first }
 }
 
+# The folders 'dotnet build $ProjectFile' compiles: its own first, then those of every project it references, directly
+# or through another. A ProjectReference counts whatever its Condition says.
+function Get-CompiledDirectory([string]$ProjectFile) {
+    $pending = [Collections.Generic.Queue[string]]::new()
+    $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    $pending.Enqueue($ProjectFile)
+    while ($pending.Count) {
+        $file = $pending.Dequeue()
+        if (-not $seen.Add($file) -or -not (Test-Path -LiteralPath $file -PathType Leaf)) { continue }
+        $directory = Split-Path $file -Parent
+        $directory
+        foreach ($reference in ([xml](Get-Content -LiteralPath $file -Raw)).SelectNodes('//*[local-name()="ProjectReference"]')) {
+            $include = $reference.GetAttribute('Include')
+            if ($include) { $pending.Enqueue([IO.Path]::GetFullPath((Join-Path $directory $include))) }
+        }
+    }
+}
+
 function Get-RelativeDiagnostic([string]$Line) {
     ($Line -replace [regex]::Escape($WorkspaceRoot + '\'), '' -replace '\s+\[[^\]]+\.csproj\]\s*$', '').Trim()
 }
@@ -1118,10 +1136,15 @@ function Invoke-Draft {
     if ($Kind -eq 'test' -and -not $Project) { Exit-Usage 'test needs -Project <test csproj>: the gate builds it and runs the new facts' }
     if ($Project -and -not (Test-Path -LiteralPath $Project -PathType Leaf)) { Exit-Usage "no project file $Project" }
     if ($Project -and $Kind -in 'code', 'test') {
-        $projectDirectory = Split-Path $Project -Parent
-        $fromProject = [IO.Path]::GetRelativePath($projectDirectory, $target)
-        if ([IO.Path]::IsPathRooted($fromProject) -or ($fromProject -split '[\\/]')[0] -eq '..') {
-            Exit-Usage "-Out $target is not under the -Project folder $projectDirectory - the build would not compile it, so the gate would pass without reading it"
+        # Facts must sit in the test project itself; a code file may belong to a project it references.
+        $directories = @(if ($Kind -eq 'code') { Get-CompiledDirectory $Project } else { Split-Path $Project -Parent })
+        $holding = @($directories | Where-Object {
+                $fromDirectory = [IO.Path]::GetRelativePath($_, $target)
+                -not [IO.Path]::IsPathRooted($fromDirectory) -and ($fromDirectory -split '[\\/]')[0] -ne '..'
+            })
+        if (-not $holding) {
+            $referenced = if ($Kind -eq 'code') { " or a referenced project's" }
+            Exit-Usage "-Out $target is not under the -Project folder $($directories[0])$referenced - the build would not compile it, so the gate would pass without reading it"
         }
     }
     if ($Style -and -not (Test-Path -LiteralPath $Style -PathType Leaf)) { Exit-Usage "no style file $Style" }
@@ -1284,7 +1307,7 @@ LocalModelServer.ps1 - LM Studio / local model server helper   (base: $Base, mod
   draft -Kind test|xmldoc|code|text -Prompt <task> -Out <file> [-Path files] [-Style file] [-Api "<Assembly>:<Match>"]
         [-Guideline file.md] [-Project csproj] [-TestFilter expr] [-Retries 2] [-MaxTokens 12000]
                                            Draft one file; build/test/rule gate, retries with the errors, restores on failure
-                                           (code/test: -Out must lie under the -Project folder)
+                                           (-Out under the -Project folder; code: or a referenced project's)
   ledger [-Last N] | -Id <id> -Verdict accepted|edited|discarded [-Note text]
                                            Draft outcomes per kind and the routing verdict (user files\reports)
 
