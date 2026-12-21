@@ -266,7 +266,7 @@ client and fails for reasons that do not apply to a single request ([Evidence](e
 |---|---|---|---|
 | `test` | xUnit facts for one class or method group | test project builds (errors; warnings in the file), the new facts pass (`-TestFilter`, default `FullyQualifiedName~<file name>`), rule check | `-Project <test csproj>` (library built first — `TestSummary.ps1`), `-Style` one fact file without `using Xunit;`, `-Path` the source under test |
 | `xmldoc` | XML doc comments of one existing file | only `///` lines changed, library builds (CS1591, CA1200 …), rule check | `-Project <library csproj>` |
-| `code` | one file that follows a fixed pattern: a `Query`/`Modify`/`Create` method, a converter, a Goo/Param pair, a serializable class with its three constructors | builds, rule check (+ facts with `-TestFilter`) | `-Project`, `-Style` a sibling file, `-Guideline` the pattern's file (`Coding - Serialization.md`, `Coding - Grasshopper.md`) |
+| `code` | one file that follows a fixed pattern: a `Query`/`Modify`/`Create` method, a converter, a Goo/Param pair, a serializable class with its three constructors | builds, rule check (+ facts with `-TestFilter`) | `-Project` a csproj that compiles `-Out` — for facts, the test project that references its library; `-Style` a sibling file, `-Guideline` the pattern's file (`Coding - Serialization.md`, `Coding - Grasshopper.md`) |
 | `text` | commit message or issue comment from a saved diff or log | balanced fences only — the reviewer checks every claim | `-Path` the diff in the scratch folder |
 
 **Stays with the cloud model:** work spanning files or repositories, design, rendering and browser behaviour (three.js,
@@ -282,6 +282,10 @@ pwsh -NoProfile -File .\LocalModelServer.ps1 ledger                             
 - **Prompt:** the task, a one-fenced-block output contract, the `## C#` and `## Architecture` sections of
   `DiGi/CLAUDE.md`, the Checklist of every guideline of the kind (plus `-Guideline`), `-Api "<Assembly>:<Match>"`
   lines from `GetApi.ps1`, the current file, `-Style` and `-Path`.
+- **Paths:** a relative `-Out`, `-Project`, `-Style` or `-Path` starts at the PowerShell location (`Set-Location`
+  counts). For `test`, `-Out` must lie under the `-Project` folder; for `code`, under that folder or the folder of a
+  project it references (`ProjectReference`, followed transitively). Otherwise exit 2 before the model is called — a
+  file the build does not compile would pass it unread.
 - **Gate failure:** the errors go back to the model, up to `-Retries` (default 2). After the last failure the target is
   restored (a new file deleted), the last attempt kept in `%TEMP%\LocalModelServer-drafts\`, exit 1 — the cloud model
   then does the task, from that attempt if it is close.
