@@ -45,7 +45,6 @@ $solutionOrder = @(
 	"DiGi.Laya\DiGi.Laya.slnx",
 	"DiGi.Unit\DiGi.Unit.slnx",
 	"DiGi.Math\DiGi.Math.slnx",
-	"DiGi.Node\DiGi.Node.slnx",
 	"DiGi.User\DiGi.User.slnx",
 	"DiGi.BDL\DiGi.BDL.slnx",
 	"DiGi.Weather\DiGi.Weather.slnx",
@@ -64,6 +63,9 @@ $solutionOrder = @(
 	"DiGi.Geometry.PointCloud\DiGi.Geometry.PointCloud.slnx",
 	"DiGi.GLTF\DiGi.GLTF.slnx",
 	"DiGi.Serilog\DiGi.Serilog.slnx",
+	# DiGi.Node.PostgreSQL reaches DiGi.PostgreSQL and DiGi.Serilog by HintPath, and DiGi.User.WebAPI will
+	# reach DiGi.Node (DiGi.User.WebAPI#11).
+	"DiGi.Node\DiGi.Node.slnx",
 	"DiGi.WebAPI\DiGi.WebAPI.slnx",
 	"DiGi.GLTF.WebAPI\DiGi.GLTF.WebAPI.slnx",
 	"DiGi.Harness\DiGi.Harness.slnx",
