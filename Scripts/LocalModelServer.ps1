@@ -307,7 +307,14 @@ function Get-EstimatedTokens([string]$Text) {
     [int][Math]::Ceiling($est * 1.05)
 }
 
-$SkipDirPattern = '[\\/](bin|obj|\.git|\.vs|\.idea|node_modules|packages|TestResults)[\\/]'
+# .NET calls ([IO.Path], [IO.File]) resolve a relative path against the process directory, which Set-Location does not
+# move - a path typed by the user is made absolute against the PowerShell location before .NET sees it.
+function Resolve-UserPath([string]$Value) {
+    try { [IO.Path]::GetFullPath($ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Value)) }
+    catch { Exit-Usage "cannot resolve path '$Value': $($_.Exception.Message)" }
+}
+
+$SkipDirPattern ='[\\/](bin|obj|\.git|\.vs|\.idea|node_modules|packages|TestResults)[\\/]'
 
 $BinaryExtPattern = '^\.(pdf|png|jpe?g|gif|bmp|ico|webp|zip|7z|gz|dll|exe|pdb|rvt|rfa|rte|xlsx?|docx?|pptx?|msi|nupkg|snk|pfx)$'
 
@@ -1103,11 +1110,20 @@ function Invoke-Draft {
     if (-not $Prompt -or -not $Out -or -not $Kind) { Exit-Usage $usage }
     if (-not $DraftKinds.Contains($Kind)) { Exit-Usage "-Kind $($DraftKinds.Keys -join ' | ')" }
     $kindInfo = $DraftKinds[$Kind]
-    $target = [IO.Path]::GetFullPath($Out)
+    $target = Resolve-UserPath $Out
+    if ($Project) { $script:Project = Resolve-UserPath $Project }
+    if ($Style) { $script:Style = Resolve-UserPath $Style }
     $existed = Test-Path -LiteralPath $target -PathType Leaf
     if ($Kind -eq 'xmldoc' -and -not $existed) { Exit-Usage 'xmldoc documents an existing -Out file' }
     if ($Kind -eq 'test' -and -not $Project) { Exit-Usage 'test needs -Project <test csproj>: the gate builds it and runs the new facts' }
     if ($Project -and -not (Test-Path -LiteralPath $Project -PathType Leaf)) { Exit-Usage "no project file $Project" }
+    if ($Project -and $Kind -in 'code', 'test') {
+        $projectDirectory = Split-Path $Project -Parent
+        $fromProject = [IO.Path]::GetRelativePath($projectDirectory, $target)
+        if ([IO.Path]::IsPathRooted($fromProject) -or ($fromProject -split '[\\/]')[0] -eq '..') {
+            Exit-Usage "-Out $target is not under the -Project folder $projectDirectory - the build would not compile it, so the gate would pass without reading it"
+        }
+    }
     if ($Style -and -not (Test-Path -LiteralPath $Style -PathType Leaf)) { Exit-Usage "no style file $Style" }
     if ($Retries -lt 0) { Exit-Usage '-Retries 0 or more' }
 
@@ -1268,6 +1284,7 @@ LocalModelServer.ps1 - LM Studio / local model server helper   (base: $Base, mod
   draft -Kind test|xmldoc|code|text -Prompt <task> -Out <file> [-Path files] [-Style file] [-Api "<Assembly>:<Match>"]
         [-Guideline file.md] [-Project csproj] [-TestFilter expr] [-Retries 2] [-MaxTokens 12000]
                                            Draft one file; build/test/rule gate, retries with the errors, restores on failure
+                                           (code/test: -Out must lie under the -Project folder)
   ledger [-Last N] | -Id <id> -Verdict accepted|edited|discarded [-Note text]
                                            Draft outcomes per kind and the routing verdict (user files\reports)
 
