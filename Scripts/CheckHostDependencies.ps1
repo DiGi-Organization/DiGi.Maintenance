@@ -74,7 +74,12 @@ $DeploymentUnits = @(
 		Name    = "DiGi.WebAPI.UI"
 		Path    = "DiGi.WebAPI.UI\bin"
 		Recurse = $false
-		Ignore  = @()
+		# DiGi.WebAPI.dll brings Swashbuckle.AspNetCore.SwaggerGen for its two filter interfaces
+		# (IWebAPIDocumentFilter, IWebAPISchemaFilter), and Swashbuckle references Microsoft.OpenApi.
+		# This host registers no Swagger, so nothing calls either; MVC enumerates DiGi.WebAPI's types at
+		# start-up and the host serves its pages without Microsoft.OpenApi.dll. If it ever adds Swagger,
+		# add Microsoft.OpenApi there and drop this entry.
+		Ignore  = @("Microsoft.OpenApi")
 	},
 	@{
 		Name    = "DiGi.GIS.PostgreSQL.UI"
