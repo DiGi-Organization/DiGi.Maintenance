@@ -143,6 +143,20 @@ Publishes the tray, the worker and the package of the self-check self-contained 
 PowerShell -NoProfile -ExecutionPolicy Bypass -File ".\PublishNode.ps1"
 ```
 
+### Release DiGi Node
+Three steps, only on the owner's request. `PackNode.ps1` makes the installer, the full and the delta package in the git-ignored `DiGi.Node.UI\releases\stable` (keep that folder: the next delta needs it) with the pinned `vpk` of `.config\dotnet-tools.json`. `SignNodeRelease.ps1` signs it with the USB drive of a release key connected, writes `release-index.json` and `release.json`, and refuses what an installed tray would refuse. `NewNodeReleaseKey.ps1` makes a key once. The two scripts with a key need PowerShell 7, are run by hand by the owner, and ask for the passphrase. Checklist: DiGi.Node, document 09, section 2.1.
+```powershell
+# Once per key, each on an encrypted USB drive of its own
+pwsh -NoProfile -ExecutionPolicy Bypass -File ".\NewNodeReleaseKey.ps1" -KeyId "release-2027-a" -Directory "E:\"
+
+# Pack the version of DiGi.Node.UI\Directory.Build.props, then sign it
+PowerShell -NoProfile -ExecutionPolicy Bypass -File ".\PackNode.ps1"
+pwsh -NoProfile -ExecutionPolicy Bypass -File ".\SignNodeRelease.ps1" -KeyFile "E:\release-2027-a.pem"
+
+# Sign a list of server keys instead
+pwsh -NoProfile -ExecutionPolicy Bypass -File ".\SignNodeRelease.ps1" -KeyFile "E:\release-2027-a.pem" -KeyList "C:\Temp\keys.json"
+```
+
 ### Sync Output Directories
 Builds every solution with `BuildAll.ps1` (unless `-SkipBuild` is specified; a failed build stops before anything is copied), then synchronizes output binary directories across web services and the configured software output directory (`SOFTWARE_DIRECTORY` in `user files/Directories.conf`). By default, purges `logs` directories and log files from software output folders unless `-RemoveLogs:$false` is specified.
 ```powershell

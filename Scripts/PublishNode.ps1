@@ -17,11 +17,15 @@
 .PARAMETER Configuration
     Build configuration. Default: Release.
 
+.PARAMETER Properties
+    Further MSBuild properties, for example "-p:Build=1". Only PackNode.ps1 -Trial passes some.
+
 .EXAMPLE
     PowerShell -NoProfile -ExecutionPolicy Bypass -File ".\PublishNode.ps1"
 #>
 param (
-    [string]$Configuration = "Release"
+    [string]$Configuration = "Release",
+    [string[]]$Properties = @()
 )
 
 $ErrorActionPreference = "Stop"
@@ -37,7 +41,7 @@ function Invoke-Publish {
 
     # Its own output and intermediate folders: the runtime identifier would otherwise change bin and obj of the repository.
     $project = Join-Path $repository "$Name\$Name.csproj"
-    $log = & dotnet $Arguments[0] $project -c $Configuration --artifacts-path "$temporary\$Name" "-p:OutputPath=$temporary\$Name\out\" "-p:DisableDefaultDocumentation=true" "-p:SatelliteResourceLanguages=en" "-p:PublishDocumentationFiles=false" "-p:PublishReferencesDocumentationFiles=false" -m:1 -v q --nologo $Arguments[1..($Arguments.Length)]
+    $log = & dotnet $Arguments[0] $project -c $Configuration --artifacts-path "$temporary\$Name" "-p:OutputPath=$temporary\$Name\out\" "-p:DisableDefaultDocumentation=true" "-p:SatelliteResourceLanguages=en" "-p:PublishDocumentationFiles=false" "-p:PublishReferencesDocumentationFiles=false" -m:1 -v q --nologo @Properties $Arguments[1..($Arguments.Length)]
     if ($LASTEXITCODE -ne 0) {
         $log | Select-String -Pattern "error" | Select-Object -Unique -First 20 | ForEach-Object { Write-Host $_ -ForegroundColor Red }
         throw "$Name could not be published."
