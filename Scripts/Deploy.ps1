@@ -118,7 +118,9 @@ $SyncList = @(
     @{ Source = "$baseDir\DiGi.User.WebAPI\bin";                     Destination = "$baseDir\DiGi.WebAPI.WindowsService\bin\extensions\user";          IsSoftware = $false },
     @{ Source = "$baseDir\DiGi.GIS.WebAPI\bin";                      Destination = "$baseDir\DiGi.WebAPI.WindowsService\bin\extensions\gis";           IsSoftware = $false },
     @{ Source = "$baseDir\DiGi.GLTF.WebAPI\bin";                     Destination = "$baseDir\DiGi.WebAPI.WindowsService\bin\extensions\gltf";          IsSoftware = $false },
-    @{ Source = "$baseDir\DiGi.Communication.WebAPI\bin";            Destination = "$baseDir\DiGi.WebAPI.WindowsService\bin\extensions\communication"; IsSoftware = $false }
+    @{ Source = "$baseDir\DiGi.Communication.WebAPI\bin";            Destination = "$baseDir\DiGi.WebAPI.WindowsService\bin\extensions\communication"; IsSoftware = $false },
+    # Ships the committed or "user files" Node.json and NodeAdmin.json. Keeping a server's own copies is DiGi.Maintenance#24.
+    @{ Source = "$baseDir\DiGi.Node\bin";                            Destination = "$baseDir\DiGi.WebAPI.WindowsService\bin\extensions\node";          IsSoftware = $false }
 )
 
 # The Year Built prediction runner, opt-in per machine.
