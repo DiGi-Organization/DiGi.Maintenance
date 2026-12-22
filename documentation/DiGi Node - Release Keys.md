@@ -81,5 +81,5 @@ There is no fixed date. Replace a key when its stick is lost, broken or stolen, 
 If a key was **stolen**, do this at once: every computer trusts it until it has installed that release. If **both** keys are lost, no installed DiGi Node accepts an update any more, and every user has to run a new installer.
 
 ## More
-- Making and signing a release: [Scripts/README.md](../Scripts/README.md)
+- Making and signing a release: [DiGi Node - Releasing a Version](DiGi%20Node%20-%20Releasing%20a%20Version.md)
 - The rules behind the keys: [07 - Security, §5](https://github.com/DiGi-Organization/DiGi.Node/blob/0.1.0/documentation/07%20-%20Security.md#5-signing-and-key-management)

@@ -1,0 +1,89 @@
+# DiGi Node — Releasing a Version
+
+What the owner needs and does to release a new version of DiGi Node. A release is made **only when the owner asks for it**. An AI agent or a colleague may prepare it, but only the owner signs it.
+
+> **This file is public.** Never add a passphrase, a password, a server address or login, or where a stick is kept.
+
+## When to release
+- There is something new to ship.
+- **.NET 10 got a security fix.** DiGi Node carries its own copy of .NET, which Windows does not update. In a trial such an update was 8.3 MB for each computer.
+
+## Once, before the first release
+1. Make the two release keys: [DiGi Node - Release Keys](DiGi%20Node%20-%20Release%20Keys.md).
+2. Build both public keys into the program.
+3. On the server, install the current `DiGi.Node.WebAPI` and set `ReleasesDirectory` in its `Node.json` to the folder for the release files.
+
+## Have ready
+- The USB stick of the **current** key. The spare stays where it is.
+- Its BitLocker password and its key passphrase.
+- The build computer with PowerShell 7.4 or newer and the **newest .NET 10 SDK**.
+- The folder `DiGi.Node.UI\releases\stable` of the last release: the small update package is made from it. The first release has none.
+- A Windows 11 test computer, and access to the server.
+
+## The steps
+| | Who | What |
+|---|---|---|
+| 1 | Owner | Ask for the release and name its version |
+| 2 | Preparer | Set the version, build, test and pack |
+| 3 | **Owner** | Sign with the stick |
+| 4 | Owner | Install the signed version on the test computer |
+| 5 | Owner | Copy the files to the server |
+| 6 | Preparer | Check what the server offers, and keep a backup |
+
+Run the commands in the `Scripts` folder of `DiGi.Maintenance`.
+
+### 1. Ask for the release
+The version must be higher than the last one. An installed DiGi Node never goes back to an older version.
+
+### 2. Prepare it
+1. Set the version in `DiGi.Node.UI\Directory.Build.props` and commit. Packing refuses uncommitted changes in `DiGi.Node` and `DiGi.Node.UI`.
+2. Check that `minimumWindowsBuild` in `Node.json` is still the oldest Windows 11 build that gets security updates.
+3. Build everything with `BuildAll.ps1`.
+4. Pack:
+
+   ```powershell
+   PowerShell -NoProfile -ExecutionPolicy Bypass -File ".\PackNode.ps1"
+   ```
+
+5. Run all facts. Those of the sandbox use the `publish` folder that packing has just written.
+
+### 3. Sign it (owner only)
+1. Plug in the stick and unlock it.
+2. Run this with the letter of the stick and the name of the key, and type the key passphrase:
+
+   ```powershell
+   pwsh -NoProfile -ExecutionPolicy Bypass -File ".\SignNodeRelease.ps1" -KeyFile "E:\release-2027-a.pem"
+   ```
+
+3. Remove the stick.
+
+The script writes `release-index.json` and `release.json`. It refuses a key that installed programs do not trust.
+
+### 4. Test it
+Install the signed `DiGi.Node-win-Setup.exe` over the previous version on the test computer. Check that it starts, that the machine is still connected, and that the self-check of the sandbox passes.
+
+### 5. Copy it to the server
+Copy from `DiGi.Node.UI\releases\stable` into the release folder of the server, **in this order**:
+1. the installer and the packages (`.nupkg`);
+2. `release-index.json`;
+3. `release.json`, always last: it makes the server tell every installed DiGi Node about the update.
+
+This is done by hand until the script of [DiGi.Maintenance#24](https://github.com/DiGi-Organization/DiGi.Maintenance/issues/24) exists.
+
+### 6. Afterwards
+1. Check that the download page shows the new version, and that a computer with the old version gets the update.
+2. Back up `DiGi.Node.UI\releases\stable`. The next small update is made from it.
+
+## If something stops
+| What happens | What to do |
+|---|---|
+| Packing says that .NET is not the newest | Install the newest .NET 10 SDK, then build and pack again |
+| Packing refuses the version | Choose one that is higher than the newest in `releases\stable` |
+| Packing refuses uncommitted changes | Commit them first |
+| Signing refuses the key | Use the stick of a key that both this version and the last release trust |
+| The test fails | Do not copy anything. Fix it and release a **higher** version |
+| A fault is found after the release | Release a higher version with the fix. Going back is not possible |
+
+## More
+- The full checklist and the reasons: [09 - Installer and Updates, §2.1](https://github.com/DiGi-Organization/DiGi.Node/blob/0.1.0/documentation/09%20-%20Installer%20and%20Updates.md#21-release-checklist)
+- The scripts: [Scripts/README.md](../Scripts/README.md)
