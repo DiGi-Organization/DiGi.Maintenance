@@ -62,7 +62,12 @@ $DeploymentUnits = @(
 		Name    = "DiGi.GIS.WebAPI.UI"
 		Path    = "DiGi.GIS.WebAPI.UI\bin"
 		Recurse = $false
-		Ignore  = @("Emgu.CV")  # As DiGi.WebAPI.WindowsService above.
+		# Emgu.CV and OsmSharp as DiGi.WebAPI.WindowsService above: no orthophoto path and no open
+		# building import here.
+		# Only Parquet.dll references Snappier, and only DiGi.GIS.IO's GeoParquet readers
+		# (Footprints_GeoParquetAsync, SourceExtentAsync) use Parquet. Their only route is that same
+		# import task. If this host ever reads GeoParquet, add Snappier there and drop this entry.
+		Ignore  = @("Emgu.CV", "OsmSharp", "Snappier")
 	},
 	@{
 		# digi.digiproject.uk: the JSON 3D View host (DiGi.WebAPI.UI#2).
