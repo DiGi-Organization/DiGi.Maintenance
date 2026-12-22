@@ -153,6 +153,13 @@ $DeploymentUnits = @(
 		Path    = "DiGi.WebTracker\bin"
 		Recurse = $false
 		Ignore  = @()
+	},
+	@{
+		# DiGi Node tray application (WinExe).
+		Name    = "DiGi.Node.UI"
+		Path    = "DiGi.Node.UI\bin"
+		Recurse = $false
+		Ignore  = @()
 	}
 )
 

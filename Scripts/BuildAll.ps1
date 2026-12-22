@@ -82,6 +82,7 @@ $solutionOrder = @(
 	"DiGi.AssemblyResolver\DiGi.AssemblyResolver.slnx",
 	"DiGi.UI.WPF\DiGi.UI.WPF.slnx",
 	"DiGi.UI.Windows\DiGi.UI.Windows.slnx",
+	"DiGi.Node.UI\DiGi.Node.UI.slnx",
 	"DiGi.Emgu.CV\DiGi.Emgu.CV.slnx",
 	"DiGi.ComputeSharp\DiGi.ComputeSharp.slnx",
 	"DiGi.ComputeSharp.Rhino\DiGi.ComputeSharp.Rhino.slnx",
