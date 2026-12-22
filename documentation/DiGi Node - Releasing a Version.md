@@ -1,6 +1,6 @@
 # DiGi Node — Releasing a Version
 
-What the owner needs and does to release a new version of DiGi Node. A release is made **only when the owner asks for it**. An AI agent or a colleague may prepare it, but only the owner signs it.
+What the owner needs and does to release a new version of DiGi Node. A release is made **only when the owner asks for it**. The owner can do every step alone, without an AI agent: each one is a script or an edit of a file. An agent or a colleague may prepare it, but only the owner signs it.
 
 > **This file is public.** Never add a passphrase, a password, a server address or login, or where a stick is kept.
 
@@ -10,7 +10,16 @@ What the owner needs and does to release a new version of DiGi Node. A release i
 
 ## Once, before the first release
 1. Make the two release keys: [DiGi Node - Release Keys](DiGi%20Node%20-%20Release%20Keys.md).
-2. Build both public keys into the program.
+2. Build both public keys into the program: in `DiGi.Node.UI\DiGi.Node.UI\Query\ReleasePackageKeys.cs` replace the `TODO [NodeReleaseKey]` line and the `return [];` below it with the two printed lines, and commit:
+
+   ```csharp
+   return
+   [
+       new PackageKey("release-2027-a", "MFkw..."),
+       new PackageKey("release-2027-b", "MFkw..."),
+   ];
+   ```
+
 3. On the server, install the current `DiGi.Node.WebAPI` and set `ReleasesDirectory` in its `Node.json` to the folder for the release files.
 
 ## Have ready
@@ -36,16 +45,29 @@ Run the commands in the `Scripts` folder of `DiGi.Maintenance`.
 The version must be higher than the last one. An installed DiGi Node never goes back to an older version.
 
 ### 2. Prepare it
-1. Set the version in `DiGi.Node.UI\Directory.Build.props` and commit. Packing refuses uncommitted changes in `DiGi.Node` and `DiGi.Node.UI`.
+1. Set the version in `DiGi.Node.UI\Directory.Build.props` (`Major`, `Minor`, `Build`) and commit. Packing refuses uncommitted changes in `DiGi.Node` and `DiGi.Node.UI`.
 2. Check that `minimumWindowsBuild` in `Node.json` is still the oldest Windows 11 build that gets security updates.
-3. Build everything with `BuildAll.ps1`.
+3. Build everything:
+
+   ```powershell
+   pwsh -NoProfile -ExecutionPolicy Bypass -File ".\BuildAll.ps1" -Summary
+   ```
+
 4. Pack:
 
    ```powershell
-   PowerShell -NoProfile -ExecutionPolicy Bypass -File ".\PackNode.ps1"
+   pwsh -NoProfile -ExecutionPolicy Bypass -File ".\PackNode.ps1"
    ```
 
-5. Run all facts. Those of the sandbox use the `publish` folder that packing has just written.
+5. Run the facts of the tray. They take several minutes, and those of the sandbox use the `publish` folder that packing has just written. If one fails, stop here:
+
+   ```powershell
+   dotnet test "..\..\DiGi.Test\DiGi.Node.UI.xUnit"
+   ```
+
+   If `DiGi.Node` changed, run `DiGi.Node.xUnit`, `DiGi.Node.PostgreSQL.xUnit` and `DiGi.Node.WebAPI.xUnit` the same way.
+
+Whatever changes after packing needs a higher version: the same number cannot be packed twice.
 
 ### 3. Sign it (owner only)
 1. Plug in the stick and unlock it.
