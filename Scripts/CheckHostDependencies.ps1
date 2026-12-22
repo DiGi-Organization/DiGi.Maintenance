@@ -44,7 +44,13 @@ $DeploymentUnits = @(
 		# image-processing member is invoked, which no WebAPI host does. Shipping it would drag
 		# native binaries into every host. If a host ever calls an orthophoto path, add
 		# Emgu.CV + Emgu.CV.runtime.windows there and drop this entry.
-		Ignore  = @("Emgu.CV")
+		#
+		# DiGi.GIS.PostgreSQL.dll hard references DiGi.OSM.dll, which references OsmSharp. Only the PBF
+		# reader (DiGi.OSM.Query.Footprints_Pbf) uses OsmSharp types, and its only caller is
+		# PostgreSQLOpenBuildingImportTask, which DiGi.GIS.PostgreSQL.UI runs (and declares OsmSharp for)
+		# and no WebAPI host does. The start-up GetTypes() over extensions\gis succeeds without
+		# OsmSharp.dll. If a host ever runs that task, add OsmSharp there and drop this entry.
+		Ignore  = @("Emgu.CV", "OsmSharp")
 	},
 	@{
 		Name    = "DiGi.GIS.UI"
@@ -75,7 +81,7 @@ $DeploymentUnits = @(
 		Name    = "DiGi.GIS.YOLO.UI"
 		Path    = "DiGi.GIS.YOLO.UI\bin"
 		Recurse = $false
-		Ignore  = @("Emgu.CV")
+		Ignore  = @("Emgu.CV", "OsmSharp")  # OsmSharp as DiGi.WebAPI.WindowsService above: no open building import here.
 	},
 	@{
 		# Three console applications deploy here - the model consumer, the training-table assembler and
@@ -84,7 +90,7 @@ $DeploymentUnits = @(
 		Name    = "DiGi.GIS.ML"
 		Path    = "DiGi.GIS.ML\bin"
 		Recurse = $false
-		Ignore  = @("Emgu.CV")
+		Ignore  = @("Emgu.CV", "OsmSharp")  # OsmSharp as DiGi.WebAPI.WindowsService above: no open building import here.
 	},
 	@{
 		Name    = "DiGi.Maintenance"
