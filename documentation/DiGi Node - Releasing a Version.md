@@ -20,7 +20,23 @@ What the owner needs and does to release a new version of DiGi Node. A release i
    ];
    ```
 
-3. On the server, install the current `DiGi.Node.WebAPI` and set `ReleasesDirectory` in its `Node.json` to the folder for the release files.
+3. Prepare the release folder on the server, as described next.
+
+### The release folder on the server
+The files belong on the server that runs the **web API** (`DiGi.WebAPI.WindowsService`), not on the one with the websites. There is no fixed place: `Node.json` names the folder.
+
+1. Deploy the current `DiGi.Node.WebAPI` to the server.
+2. Create a folder on the server **outside** the folder of the service, so that a deploy does not touch it, for example `D:\NodeReleases`.
+3. Let the account that runs the service read it.
+4. In `extensions\node\Node.json` of the service set the folder, with double backslashes:
+
+   ```json
+   "ReleasesDirectory": "D:\\NodeReleases",
+   ```
+
+   The service reads the file again by itself; it needs no restart. With `null` there are no releases, and their addresses answer 404.
+5. **Make the same change on the build computer, or the next deploy undoes it:** copy `DiGi.Node\files\Node.json` to `DiGi.Node\user files\Node.json`, if it is not there yet, and set the folder in the copy. The build takes this copy instead of the standard file, and Git ignores it.
+   From then on make every change of `Node.json` in this copy too, because a deploy replaces the file on the server.
 
 ## Have ready
 - The USB stick of the **current** key. The spare stays where it is.
@@ -85,16 +101,17 @@ The script writes `release-index.json` and `release.json`. It refuses a key that
 Install the signed `DiGi.Node-win-Setup.exe` over the previous version on the test computer. Check that it starts, that the machine is still connected, and that the self-check of the sandbox passes.
 
 ### 5. Copy it to the server
-Copy from `DiGi.Node.UI\releases\stable` into the release folder of the server, **in this order**:
-1. the installer and the packages (`.nupkg`);
+Copy from `DiGi.Node.UI\releases\stable` into the [release folder of the server](#the-release-folder-on-the-server), without subfolders and without renaming a file, **in this order**:
+1. the installer `DiGi.Node-win-Setup.exe`, over the old one, and the new packages (`.nupkg`); the older packages stay;
 2. `release-index.json`;
 3. `release.json`, always last: it makes the server tell every installed DiGi Node about the update.
 
 This is done by hand until the script of [DiGi.Maintenance#24](https://github.com/DiGi-Organization/DiGi.Maintenance/issues/24) exists.
 
 ### 6. Afterwards
-1. Check that the download page shows the new version, and that a computer with the old version gets the update.
-2. Back up `DiGi.Node.UI\releases\stable`. The next small update is made from it.
+1. Check in a browser that <https://api.digiproject.uk/node/releases/current> shows the new version and that <https://api.digiproject.uk/node/releases/DiGi.Node-win-Setup.exe> downloads the installer.
+2. Check that the download page shows the new version, and that a computer with the old version gets the update.
+3. Back up `DiGi.Node.UI\releases\stable`. The next small update is made from it.
 
 ## If something stops
 | What happens | What to do |
@@ -104,6 +121,7 @@ This is done by hand until the script of [DiGi.Maintenance#24](https://github.co
 | Packing refuses uncommitted changes | Commit them first |
 | Signing refuses the key | Use the stick of a key that both this version and the last release trust |
 | The test fails | Do not copy anything. Fix it and release a **higher** version |
+| The addresses of step 6 answer 404 | `ReleasesDirectory` is not set, a file is missing in the folder, or the server has no current `DiGi.Node.WebAPI` |
 | A fault is found after the release | Release a higher version with the fix. Going back is not possible |
 
 ## More
