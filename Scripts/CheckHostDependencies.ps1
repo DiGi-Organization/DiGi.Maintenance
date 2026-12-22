@@ -106,7 +106,12 @@ $DeploymentUnits = @(
 		Name    = "DiGi.Maintenance"
 		Path    = "DiGi.Maintenance\bin"
 		Recurse = $false
-		Ignore  = @()
+		# DiGi.Maintenance.Analyzers and .CodeFixes build into this folder, but they are Roslyn analyzer
+		# assemblies: only a compiler or an IDE loads one, and it brings Microsoft.CodeAnalysis and
+		# System.Composition with it (both projects declare them PrivateAssets="all"). The applications
+		# here reference neither assembly. If one ever uses Roslyn at runtime, declare the package there
+		# and drop these entries.
+		Ignore  = @("Microsoft.CodeAnalysis", "Microsoft.CodeAnalysis.CSharp", "Microsoft.CodeAnalysis.Workspaces", "System.Composition.AttributedModel")
 	},
 	@{
 		Name    = "DiGi.Translate"
