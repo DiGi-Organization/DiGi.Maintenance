@@ -25,13 +25,17 @@
 .PARAMETER TrialKey
     The public half of a trial key, as NewNodeReleaseKey.ps1 prints it: trial-<name>|<public key>.
 
+.PARAMETER TrialFeed
+    Where the trial looks for updates, http://localhost:<port>/. Serve releases\trial there.
+
 .EXAMPLE
     PowerShell -NoProfile -ExecutionPolicy Bypass -File ".\PackNode.ps1"
 #>
 param (
     [switch]$Trial,
     [string]$Version,
-    [string]$TrialKey
+    [string]$TrialKey,
+    [string]$TrialFeed = "http://localhost:5199/"
 )
 
 $ErrorActionPreference = "Stop"
@@ -60,7 +64,13 @@ if ($Trial) {
         Stop-Refused "A trial needs -TrialKey trial-<name>|<public key>."
     }
 
+    # A trial never looks for updates anywhere but on this computer.
+    if ($TrialFeed -cnotmatch '\Ahttp://localhost:\d{1,5}/\z') {
+        Stop-Refused "The feed of a trial is http://localhost:<port>/."
+    }
+
     $properties += "-p:NodeTrialKey=$TrialKey"
+    $properties += "-p:NodeTrialFeed=$TrialFeed"
 }
 else {
     if ($Version -or $TrialKey) {
