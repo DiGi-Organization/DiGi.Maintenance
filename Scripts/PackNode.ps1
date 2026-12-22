@@ -15,7 +15,8 @@
     Exit codes: 0 packed, 1 a step failed, 2 refused.
 
 .PARAMETER Trial
-    Packs a trial instead: its own package id DiGi.Node.Trial in releases\trial, trusting only the key of -TrialKey.
+    Packs a trial instead: its own package id DiGi.Node.Trial in releases\trial, trusting only the key of -TrialKey,
+    with a data folder, registry values and node keys of its own, so it can be installed beside the real one.
     SignNodeRelease.ps1 never signs it as a release. The checks for uncommitted changes and the newest .NET are left out.
 
 .PARAMETER Version
@@ -114,7 +115,7 @@ try {
         }
 
         # Build 22000 is the first Windows 11. vpk 1.2.161 writes it down, but its installer does not compare it yet (DiGi.Node D148).
-        & dotnet vpk pack --packId $packageId --packVersion $Version --packDir $directory_Publish --mainExe "DiGi.Node.UI.exe" --packTitle $(if ($Trial) { "DiGi Node Trial" } else { "DiGi Node" }) --packAuthors "DiGi" --icon (Join-Path $repository "DiGi.Node.UI\Resources\DiGi.Node.ico") --channel stable --runtime "win10.0.22000-x64" --shortcuts StartMenuRoot --aumid "DiGi.Node.UI" --noPortable --outputDir $directory
+        & dotnet vpk pack --packId $packageId --packVersion $Version --packDir $directory_Publish --mainExe "DiGi.Node.UI.exe" --packTitle $(if ($Trial) { "DiGi Node Trial" } else { "DiGi Node" }) --packAuthors "DiGi" --icon (Join-Path $repository "DiGi.Node.UI\Resources\DiGi.Node.ico") --channel stable --runtime "win10.0.22000-x64" --shortcuts StartMenuRoot --aumid "$packageId.UI" --noPortable --outputDir $directory
         if ($LASTEXITCODE -ne 0) {
             throw "vpk could not pack the release."
         }
