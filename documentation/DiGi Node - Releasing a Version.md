@@ -67,6 +67,23 @@ The rule: the oldest build that Microsoft still updates for **Home and Pro**.
 
 On 2026-12-22 the value was `26200` (version 25H2), whose updates for Home and Pro end on 2027-10-12. The limit sees only the build number, so it also stops Enterprise and Education computers with an older version that still gets updates.
 
+### Choose who gets the operator alarms
+`"OperatorUserIds"` in the same `Node.json` lists the DiGi accounts that get the alarms of the service in their notification bell, for example when the server had to ignore a wrong minimum version. It gives no other rights. The standard file has an empty list: the alarms are then only stored and written to the log of the server.
+
+1. The list takes the **account id**, a whole number, not the e-mail address. Read it in the production user database, because the ids of a development database can differ. This query changes nothing:
+
+   ```sql
+   SELECT id, email FROM users ORDER BY id;
+   ```
+
+2. Set the ids in `DiGi.Node\user files\Node.json`, separated by commas. The numbers here are examples:
+
+   ```json
+   "OperatorUserIds": [1, 2],
+   ```
+
+3. Build and deploy. Never write real ids or e-mail addresses into this guide.
+
 ## Have ready
 - The USB stick of the **current** key. The spare stays where it is.
 - Its BitLocker password and its key passphrase.
