@@ -130,8 +130,17 @@ PowerShell -ExecutionPolicy Bypass -File ".\CheckHostDependencies.ps1" -Unit "Di
 # The digi.digiproject.uk host (JSON 3D View) is a unit of its own.
 PowerShell -ExecutionPolicy Bypass -File ".\CheckHostDependencies.ps1" -Unit "DiGi.WebAPI.UI"
 
+# The worker of DiGi Node, apart from the tray whose folder it shares.
+PowerShell -ExecutionPolicy Bypass -File ".\CheckHostDependencies.ps1" -Unit "DiGi.Node.Worker"
+
 # Exit with code 1 when a gap is found (for use in automation)
 PowerShell -ExecutionPolicy Bypass -File ".\CheckHostDependencies.ps1" -FailOnMissing
+```
+
+### Publish DiGi Node
+Publishes the tray, the worker and the package of the self-check self-contained (`win-x64`, the .NET runtime inside) into the git-ignored `DiGi.Node.UI\publish`, without touching `DiGi.Node.UI\bin`. Run `BuildAll.ps1` first: the libraries are taken as they are built. The folder is what the installer packs, and the facts of `DiGi.Node.UI.xUnit` that need the shipped worker read it.
+```powershell
+PowerShell -NoProfile -ExecutionPolicy Bypass -File ".\PublishNode.ps1"
 ```
 
 ### Sync Output Directories

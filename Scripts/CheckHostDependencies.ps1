@@ -33,6 +33,11 @@ $Root = (Resolve-Path $Root).Path
 # Ignore:
 #   Reviewed exceptions. Every entry needs a reason - an unexplained name here re-hides the exact
 #   class of bug this script exists to find.
+#
+# Files, Frameworks (optional):
+#   For a program that shares its folder with another one: only these files are audited and count as
+#   present, and only these shared frameworks resolve a reference. Without them the assemblies of the
+#   neighbour hide a gap.
 $DeploymentUnits = @(
 	@{
 		Name    = "DiGi.WebAPI.WindowsService"
@@ -160,6 +165,16 @@ $DeploymentUnits = @(
 		Path    = "DiGi.Node.UI\bin"
 		Recurse = $false
 		Ignore  = @()
+	},
+	@{
+		# The worker of DiGi Node, in the folder of the tray, with the package of the self-check it runs.
+		# A package gets the base library and DiGi.Node.Runtime, nothing else (DiGi.Node 03 section 2).
+		Name       = "DiGi.Node.Worker"
+		Path       = "DiGi.Node.UI\bin"
+		Recurse    = $false
+		Files      = @("DiGi.Node.Worker.dll", "DiGi.Node.Runtime.dll", "DiGi.Node.Canary.dll")
+		Frameworks = @("Microsoft.NETCore.App")
+		Ignore     = @()
 	}
 )
 
@@ -176,6 +191,8 @@ if (-not [string]::IsNullOrWhiteSpace($Unit) -and -not ($DeploymentUnits | Where
 # copied to the output, so a reference to one of them is never a gap.
 function Get-FrameworkAssemblyNames
 {
+	param([string[]]$Name = @())
+
 	$names = @{}
 
 	$lines = $null
@@ -199,9 +216,9 @@ function Get-FrameworkAssemblyNames
 	foreach ($line in $lines)
 	{
 		# Format: "<FrameworkName> <Version> [<InstallDirectory>]"
-		if ($line -match '^\S+\s+(\S+)\s+\[(.+)\]$')
+		if ($line -match '^(\S+)\s+(\S+)\s+\[(.+)\]$' -and ($Name.Count -eq 0 -or $Name -contains $Matches[1]))
 		{
-			$directories += (Join-Path $Matches[2] $Matches[1])
+			$directories += (Join-Path $Matches[3] $Matches[2])
 		}
 	}
 
@@ -270,8 +287,8 @@ function Get-AssemblyReferenceNames
 Write-Host "Checking host dependencies under: $Root" -ForegroundColor Cyan
 Write-Host "==========================================="
 
-$frameworkAssemblyNames = Get-FrameworkAssemblyNames
-Write-Host "Indexed $($frameworkAssemblyNames.Count) shared framework assemblies."
+$frameworkAssemblyNames_All = Get-FrameworkAssemblyNames
+Write-Host "Indexed $($frameworkAssemblyNames_All.Count) shared framework assemblies."
 
 $count_Missing = 0
 $count_Ignored = 0
@@ -295,6 +312,18 @@ foreach ($deploymentUnit in $DeploymentUnits)
 	}
 
 	$files = if ($deploymentUnit.Recurse) { Get-ChildItem -Path $directory -Filter *.dll -File -Recurse } else { Get-ChildItem -Path $directory -Filter *.dll -File }
+
+	if ($deploymentUnit.Files)
+	{
+		$files = @($files | Where-Object { $deploymentUnit.Files -contains $_.Name })
+		if ($files.Count -ne $deploymentUnit.Files.Count)
+		{
+			$count_Missing = $count_Missing + 1
+			Write-Host "  MISSING one of $($deploymentUnit.Files -join ', ') in '$directory'" -ForegroundColor Red
+		}
+	}
+
+	$frameworkAssemblyNames = if ($deploymentUnit.Frameworks) { Get-FrameworkAssemblyNames -Name $deploymentUnit.Frameworks } else { $frameworkAssemblyNames_All }
 
 	$presentAssemblyNames = @{}
 	foreach ($file in $files)
