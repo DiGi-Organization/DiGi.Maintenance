@@ -84,6 +84,21 @@ On 2026-12-22 the value was `26200` (version 25H2), whose updates for Home and P
 
 3. Build and deploy. Never write real ids or e-mail addresses into this guide.
 
+### Set the address for problem reports
+`"ProblemReportAddress"` in the same `Node.json` is the e-mail address for **Report problem** in DiGi Node. The user sees the diagnostics first; then DiGi Node copies them and opens the user's own e-mail program with this address. Nothing is sent by itself. The standard file has `null`: the button then only copies the text.
+
+1. Choose a mailbox that is read regularly and only by the operator: reports can contain names of computers and scripts. Every user with a connected DiGi Node can see the address, so do not take one that is used to sign in.
+2. Set it in `DiGi.Node\user files\Node.json`. The address here is an example; the real one stays out of the public repositories:
+
+   ```json
+   "ProblemReportAddress": "support@example.com",
+   ```
+
+3. Build and deploy. Each DiGi Node gets the address from the server when it is connected.
+4. Send a test message to the address, and check that it arrives.
+
+Reports of **security holes** do not go there, but to GitHub's private vulnerability reporting, as `SECURITY.md` of the repositories says.
+
 ## Have ready
 - The USB stick of the **current** key. The spare stays where it is.
 - Its BitLocker password and its key passphrase.
