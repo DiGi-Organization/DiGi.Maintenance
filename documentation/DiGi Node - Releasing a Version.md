@@ -50,6 +50,23 @@ The files belong on the server that runs the **web API** (`DiGi.WebAPI.WindowsSe
 2. To stop DiGi Node at once, set `false` in `extensions\node\Node.json` on the server. The service reads it by itself, without a restart. Set it in the copy on the build computer too, or the next deploy switches DiGi Node on again.
 3. If it was switched on only on the server, set `true` in the copy before the next deploy, or that deploy switches it off.
 
+### Set the oldest Windows allowed
+`"MinimumWindowsBuild"` in the same `Node.json` is the oldest Windows 11 build that gets jobs. A computer below it stays connected, but shows as "Windows too old" and gets no jobs. The standard file has `null`: no limit.
+
+The rule: the oldest build that Microsoft still updates for **Home and Pro**.
+
+1. Open [Microsoft's release information of Windows 11](https://learn.microsoft.com/en-us/windows/release-health/windows11-release-information).
+2. In the table of the current versions, find the oldest one whose updates for Home and Pro have not ended.
+3. Take the first part of its build number, for example `26200` of `26200.10253`, and set it in `DiGi.Node\user files\Node.json`, without quotation marks:
+
+   ```json
+   "MinimumWindowsBuild": 26200,
+   ```
+
+4. Build and deploy. To raise the limit without a deploy, change it in `extensions\node\Node.json` on the server too.
+
+On 2026-12-22 the value was `26200` (version 25H2), whose updates for Home and Pro end on 2027-10-12. The limit sees only the build number, so it also stops Enterprise and Education computers with an older version that still gets updates.
+
 ## Have ready
 - The USB stick of the **current** key. The spare stays where it is.
 - Its BitLocker password and its key passphrase.
@@ -74,7 +91,7 @@ The version must be higher than the last one. An installed DiGi Node never goes 
 
 ### 2. Prepare it
 1. Set the version in `DiGi.Node.UI\Directory.Build.props` (`Major`, `Minor`, `Build`) and commit. Packing refuses uncommitted changes in `DiGi.Node` and `DiGi.Node.UI`.
-2. Check that `minimumWindowsBuild` in `Node.json` is still the oldest Windows 11 build that gets security updates.
+2. Check that `MinimumWindowsBuild` is [still right](#set-the-oldest-windows-allowed).
 3. Build everything:
 
    ```powershell
@@ -135,6 +152,7 @@ This is done by hand until the script of [DiGi.Maintenance#24](https://github.co
 | The test fails | Do not copy anything. Fix it and release a **higher** version |
 | The addresses of step 6 answer 404 | `ReleasesDirectory` is not set, a file is missing in the folder, or the server has no current `DiGi.Node.WebAPI` |
 | The download works, but no machine can connect | `Enabled` is `false` in `Node.json` on the server |
+| A connected computer shows "Windows too old" | Update Windows on it, or check `MinimumWindowsBuild` |
 | A fault is found after the release | Release a higher version with the fix. Going back is not possible |
 
 ## More
