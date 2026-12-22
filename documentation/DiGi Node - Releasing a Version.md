@@ -38,6 +38,18 @@ The files belong on the server that runs the **web API** (`DiGi.WebAPI.WindowsSe
 5. **Make the same change on the build computer, or the next deploy undoes it:** copy `DiGi.Node\files\Node.json` to `DiGi.Node\user files\Node.json`, if it is not there yet, and set the folder in the copy. The build takes this copy instead of the standard file, and Git ignores it.
    From then on make every change of `Node.json` in this copy too, because a deploy replaces the file on the server.
 
+### Switch DiGi Node on
+`"Enabled"` in the same `Node.json` is the main switch of DiGi Node on the server. **The standard file has `false`.**
+
+| `Enabled` | Installer and update files | Connecting machines, running jobs |
+|---|---|---|
+| `false` | can be downloaded | refused with 503 |
+| `true` | can be downloaded | work |
+
+1. To go live, set `"Enabled": true` in `DiGi.Node\user files\Node.json` on the build computer, then build and deploy.
+2. To stop DiGi Node at once, set `false` in `extensions\node\Node.json` on the server. The service reads it by itself, without a restart. Set it in the copy on the build computer too, or the next deploy switches DiGi Node on again.
+3. If it was switched on only on the server, set `true` in the copy before the next deploy, or that deploy switches it off.
+
 ## Have ready
 - The USB stick of the **current** key. The spare stays where it is.
 - Its BitLocker password and its key passphrase.
@@ -122,6 +134,7 @@ This is done by hand until the script of [DiGi.Maintenance#24](https://github.co
 | Signing refuses the key | Use the stick of a key that both this version and the last release trust |
 | The test fails | Do not copy anything. Fix it and release a **higher** version |
 | The addresses of step 6 answer 404 | `ReleasesDirectory` is not set, a file is missing in the folder, or the server has no current `DiGi.Node.WebAPI` |
+| The download works, but no machine can connect | `Enabled` is `false` in `Node.json` on the server |
 | A fault is found after the release | Release a higher version with the fix. Going back is not possible |
 
 ## More
