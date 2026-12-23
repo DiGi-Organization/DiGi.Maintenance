@@ -298,6 +298,7 @@ page, and waits for the page to POST the result.
 | Request bodies | `[RequestSizeLimit]` | On every new POST (§5.3) |
 | Tool calls in one step | `MaxToolCallsPerStep` (16) | The rest get an error result |
 | One model answer | `MaxAnswerCharacters` (2 Mi characters) | `AnswerTooLong`; the answer is dropped |
+| Request to an own computer | 4 MiB, 10 minutes | Way B only; not built yet (`TODO [ComputerModels]`, §3.6; 23 §7) |
 | Messages at once | 1 per chat | 409 for a second (§2) |
 | Messages per account and hour | `assistant.messagesPerHour` (60, 1–500) | Whichever model answers |
 | Own models: messages per account and day | `assistant.ownMessagesPerDay` (200, 0–5 000) | The user can set a lower own value |
