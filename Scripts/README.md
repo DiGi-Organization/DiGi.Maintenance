@@ -188,6 +188,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ".\PublishNodeRelease.ps1" -
 powershell -NoProfile -ExecutionPolicy Bypass -File ".\PublishNodeRelease.ps1"
 ```
 
+### Build a Package of DiGi Node
+`PublishNodePackage.ps1` builds a system package with `dotnet publish`, compares it with its `.deps.json`, runs `CheckNodePackage.ps1` on it, writes the manifest and packs `<repository>\packages\<name>-<version>.zip` (git-ignored). What the project cannot say (kind, entry point, sandbox, limits, …) is in `NodePackage.json` beside the project; an unknown field is refused. The version is the one of the project. The same commit and the same libraries give the same file. Uncommitted changes are refused, except with `-Trial`. Exit codes: 0 packed, 1 a step failed, 2 refused.
+
+`CheckNodePackage.ps1` is the closure check: every reference of every assembly is in the package or in `Microsoft.NETCore.App`, every assembly loads with all its types, and the entry point can be created. It names an assembly that is missing (the `HintPath` trap) or that belongs to ASP.NET Core or Windows Desktop.
+```powershell
+# Build the libraries first: they are taken as they are built
+pwsh -NoProfile -ExecutionPolicy Bypass -File ".\PublishNodePackage.ps1" -Project "..\..\DiGi.Node.UI\DiGi.Node.Canary\DiGi.Node.Canary.csproj"
+```
+
 ### Update the Web API Service on a Server
 `UpdateWebAPIService.ps1` runs **on the server**, as administrator, in Windows PowerShell 5.1 or PowerShell 7, from the `Scripts` folder of the synchronized software directory. It refuses a folder that does not match its list (synchronization not finished), stops the service, copies new and changed files, removes old program files, starts the service and checks that it answers. `Node.json`, `NodeAdmin.json`, logs, data and folders that exist only on the server stay; every other settings file in the deployed folder (`*.conf`, `appsettings.json`) replaces the one of the server and is named in the output.
 ```powershell

@@ -71,6 +71,8 @@ They walk `Get-ChildItem -Directory -Filter "DiGi.*"` under the workspace root (
   server: `Deploy.ps1` ships only `*.default.json`, and nothing overwrites them (DiGi.Node D98).
 - **`PublishNodeRelease.ps1`** copies a signed DiGi Node release, on the server and for `Deploy.ps1 -NodeRelease`: it
   checks every file first and copies `release.json` last, because Nextcloud keeps no order.
+- **`PublishNodePackage.ps1`** builds and packs a DiGi Node package from a project and its `NodePackage.json`;
+  `CheckNodePackage.ps1` refuses it when an assembly is missing or belongs to ASP.NET Core or Windows Desktop.
 - **`SyncDirectory.ps1`** clears each destination's top level (so a nested destination is wiped by its parent's sync) but
   keeps top-level `*.conf`; `runtimes`, satellite resource folders and any top-level folder mirroring a subfolder of the
   source's `files`/`user files` are runtime assets that travel with `bin`. `-ExcludeDirectory`/`-ExcludeFile` keep run
