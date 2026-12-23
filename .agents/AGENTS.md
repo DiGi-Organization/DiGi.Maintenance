@@ -37,7 +37,7 @@ A skill opens with its **Checklist**; read only the `guideline.md` section a lin
 - **coding-background-tasks:** Use when writing a tray background task (DiGi.GIS.PostgreSQL.UI) - ReportableBackgroundTask<long>, Error log before return false, UI<Task> dialogs on a copy, registration.
 - **coding-wpf-deferred-loading:** Use when a WPF window needs slow data, or its layout must be checked without the host - open at once, background read, cancel on Closed, STA facts, off-screen render.
 - **coding-yolo:** Use when working on the YOLO Year Built detector - model.pt SHA-256, training data and scratch outside the workspace, allowlisted runner deploy.
-- **coding-laya:** Use when working on the Laya decision model - DirectorySHA256 checkpoint identity, fine-tune and calibrate, LAYA_MODELS_DIRECTORY, DeployLaya.ps1, host venv.
+- **coding-laya:** Use when working on the Laya decision model - DirectorySHA256 checkpoint identity, fine-tune and calibrate, LAYA_MODELS_DIRECTORY, DiGi.Laya/Scripts/DeployLaya.ps1, host venv.
 - **coding-webapi-gltf:** Use when building a Web API on DiGi.GLTF - IGLTFNodeConverter in WORLD coordinates, batched payloads, gltf-viewer-core.js and the shared web assets (digi-web.css, json-tree.js, gltf-viewer-panels.js) edited only in their owner.
 - **coding-webapi-contracts:** Use when changing a WebAPI route, parameter, controller or extension, or writing its HTTP client - silent renames, omitted parameters, failure statuses, Content(...) not Ok(x).
 - **coding-webapi-simple-authorization:** Use when implementing or auditing API-key tiered WebAPI authorization - deny by default, key header, constant-time compare, fail-closed factory, host auth pipeline.

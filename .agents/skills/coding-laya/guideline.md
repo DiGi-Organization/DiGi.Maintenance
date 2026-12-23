@@ -4,7 +4,7 @@ Laya is not generative: one forward pass answers typed questions (`choice`, `sco
 
 > **A checkpoint folder is identified by the SHA-256 of its whole content, so nothing is ever written inside a deployed
 > one — no manifest, no calibration, no training output. Checkpoints are released outside the workspace, deployed by
-> `DeployLaya.ps1` from an allowlist, and the Python environment is created on each host outside the synced software
+> `DiGi.Laya/Scripts/DeployLaya.ps1` from an allowlist, and the Python environment is created on each host outside the synced software
 > directory.**
 
 ## Checklist
@@ -21,7 +21,7 @@ Read this first; open a section only when its line applies to the change.
 |---|---|
 | `DiGi.Python` | CPython interop shared with DiGi.YOLO: `Query.ExecuteProcess`, `PythonPath`, `MarkedJson`, `FileSHA256`, **`DirectorySHA256`**, `Modify.WriteScripts`, `PythonEnvironmentResult`. |
 | `DiGi.Laya` | `Modify.PredictAsync`, `ClassifyAsync`, `TrainAsync`, `CalibrateAsync`, preflight `Query.LayaEnvironmentResult`; scripts in `files/Laya/` (`check.py`, `predict.py`, `train.py`, `calibrate.py`, `requirements.txt`). |
-| Consumers (bodyplan, DigiProject-Organization/bodyplan#77) | Own the states, label sets, thresholds (`LayaClassificationOptions.Thresholds`), confs and their deploy script (which calls `DeployLaya.ps1`). |
+| Consumers (bodyplan, DigiProject-Organization/bodyplan#77) | Own the states, label sets, thresholds (`LayaClassificationOptions.Thresholds`), confs and their deploy script (which calls `DiGi.Laya/Scripts/DeployLaya.ps1`). |
 
 - **One CPython process per batch** (JSONL request → `predict.py`, one model load → JSONL response) — not ONNX (`laya[onnx]`
   refuses parallel-layout checkpoints), not a resident service (`laya-serve` is undecided).
@@ -47,7 +47,7 @@ every build) or a synced `bin` (recopied every deploy, or deleted). One training
 absolute path in the options of `TrainAsync`/`CalibrateAsync`, holds the venv, base checkpoints
 (`checkpoints\convaiinnovations-laya\multilingual`), datasets, gold sets, runs, reports and scratch (`runs\<name>\`).
 `Modify.TrainAsync` refuses an output inside a `Laya\models` or `DiGi.Laya\models` folder. laya's `laya-train` leaves
-`checkpoint_latest\` (a full duplicate) — DiGi.Laya's `train.py` removes it and `DeployLaya.ps1` never deploys it.
+`checkpoint_latest\` (a full duplicate) — DiGi.Laya's `train.py` removes it and `DiGi.Laya/Scripts/DeployLaya.ps1` never deploys it.
 
 ## 4. Before trusting a probability
 - **Fine-tune and calibrate on the consumer's data — both mandatory.** Shipped checkpoints are over-confident (temperature 1)
@@ -61,8 +61,8 @@ absolute path in the options of `TrainAsync`/`CalibrateAsync`, holds the venv, b
 ## 5. Releasing and deploying
 A release is a folder plus an optional side file in `LAYA_MODELS_DIRECTORY` (`user files/Directories.conf`):
 `<LAYA_MODELS_DIRECTORY>\recipe_classification\` + `recipe_classification.calibration.json`. With `INCLUDE_LAYA_MODELS=true`,
-`Deploy.ps1` calls `DeployLaya.ps1` **after** the software syncs; a consumer's deploy script calls it directly.
-- **Its own top-level destination** `<SOFTWARE_DIRECTORY>\DiGi.Laya\` (`requirements.txt`, `InstallPythonEnvironment.ps1`,
+`Deploy.ps1` calls `DiGi.Laya/Scripts/DeployLaya.ps1` **after** the software syncs; a consumer's deploy script calls it directly.
+- **Its own top-level destination** `<SOFTWARE_DIRECTORY>\DiGi.Laya\` (`requirements.txt`, `InstallPythonEnvironment.ps1` from `DiGi.Laya/Scripts`,
   `models\`), never a `$SyncList` entry — nested it is cleared by the parent's sync (`Coding - YOLO.md` §5); synced whole it
   recopies every checkpoint and deletes models a host still uses.
 - **Allowlist:** `model.safetensors` and root `*.json` (`rl_agent_config.json`, `questions.json`, `train_report.json`),

@@ -1,6 +1,6 @@
 ---
 name: coding-laya
-description: "Use when working on the Laya decision model - DirectorySHA256 checkpoint identity, fine-tune and calibrate, LAYA_MODELS_DIRECTORY, DeployLaya.ps1, host venv."
+description: "Use when working on the Laya decision model - DirectorySHA256 checkpoint identity, fine-tune and calibrate, LAYA_MODELS_DIRECTORY, DiGi.Laya/Scripts/DeployLaya.ps1, host venv."
 ---
 
 # AI Guidelines: Laya Decision Model — Runner, Training & Deployment
@@ -9,7 +9,7 @@ Laya is not generative: one forward pass answers typed questions (`choice`, `sco
 
 > **A checkpoint folder is identified by the SHA-256 of its whole content, so nothing is ever written inside a deployed
 > one — no manifest, no calibration, no training output. Checkpoints are released outside the workspace, deployed by
-> `DeployLaya.ps1` from an allowlist, and the Python environment is created on each host outside the synced software
+> `DiGi.Laya/Scripts/DeployLaya.ps1` from an allowlist, and the Python environment is created on each host outside the synced software
 > directory.**
 
 ## Checklist
