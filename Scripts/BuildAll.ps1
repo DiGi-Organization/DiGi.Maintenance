@@ -123,8 +123,19 @@ $solutionOrder = @(
 	"DiGi.Maintenance\DiGi.Maintenance.slnx",
 	"DiGi.WebAPI.WindowsService\DiGi.WebAPI.WindowsService.slnx",
 	"DiGi.WebTracker\DiGi.WebTracker.sln"
+	# Each DiGi.Node.Packages.<Name> (DiGi.Node D49) comes after DiGi.Node and after the engine it carries. No engine and
+	# no DiGi.Node project may reference a package: that would be a cycle.
 	# add more in the order you need
 )
+
+# A package that is not in the order would be published with whatever its bin happens to hold.
+foreach ($directory in Get-ChildItem -Path $Root -Directory -Filter "DiGi.Node.Packages.*")
+{
+	if (-not ($solutionOrder | Where-Object { $_.Split('\')[0] -eq $directory.Name }))
+	{
+		Write-Warning "$($directory.Name) is not in the build order of this script. Add it after DiGi.Node and its engine."
+	}
+}
 
 $platform_x64 = @(
 	"DiGi.Tas\DiGi.Tas.slnx"
