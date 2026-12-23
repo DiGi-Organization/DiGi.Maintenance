@@ -69,10 +69,15 @@ $DeploymentUnits = @(
 		Recurse = $false
 		# Emgu.CV and OsmSharp as DiGi.WebAPI.WindowsService above: no orthophoto path and no open
 		# building import here.
-		# Only Parquet.dll references Snappier, and only DiGi.GIS.IO's GeoParquet readers
-		# (Footprints_GeoParquetAsync, SourceExtentAsync) use Parquet. Their only route is that same
-		# import task. If this host ever reads GeoParquet, add Snappier there and drop this entry.
-		Ignore  = @("Emgu.CV", "OsmSharp", "Snappier")
+		# Only DiGi.GIS.IO's open building readers (Footprints_GeoParquetAsync, Footprints_GeoPackageAsync,
+		# SourceExtentAsync) use Parquet, Microsoft.Data.Sqlite and NetTopologySuite.IO.GeoPackage, and only
+		# Parquet.dll references Snappier. Their only route is that same import task. The reference scan of
+		# DiGi.Core (ReferenceManager) does reflect over DiGi.GIS.IO here, but without these it loses only
+		# non-public types of the readers; the host answered the same with and without them, and they add
+		# 33 MB. Microsoft.Bcl.AsyncInterfaces is not one of them: that scan needs it, so the host declares it.
+		# If this host ever reads an open building file, add the packages there as DiGi.GIS.PostgreSQL.UI
+		# does and drop these entries.
+		Ignore  = @("Emgu.CV", "OsmSharp", "Parquet", "Microsoft.Data.Sqlite", "NetTopologySuite.IO.GeoPackage", "Snappier")
 	},
 	@{
 		# digi.digiproject.uk: the JSON 3D View host (DiGi.WebAPI.UI#2).
@@ -96,7 +101,13 @@ $DeploymentUnits = @(
 		Name    = "DiGi.GIS.YOLO.UI"
 		Path    = "DiGi.GIS.YOLO.UI\bin"
 		Recurse = $false
-		Ignore  = @("Emgu.CV", "OsmSharp")  # OsmSharp as DiGi.WebAPI.WindowsService above: no open building import here.
+		# OsmSharp as DiGi.WebAPI.WindowsService above: no open building import here.
+		# Microsoft.ML.LightGbm brings Microsoft.ML.FastTree for its tree model classes, and FastTree calls one
+		# method of Microsoft.ML.OneDal, OneDalUtils.GetTrainData, which only prepares training data. This host
+		# loads OrtoBuildingDetectionModel.mlnet and predicts; its predictions are the same with and without
+		# the assembly, which is never loaded. The package brings large native runtimes. If this host ever
+		# trains a FastTree model, add Microsoft.ML.OneDal there and drop this entry.
+		Ignore  = @("Emgu.CV", "OsmSharp", "Microsoft.ML.OneDal")
 	},
 	@{
 		# Three console applications deploy here - the model consumer, the training-table assembler and
