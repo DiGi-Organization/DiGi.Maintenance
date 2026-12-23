@@ -48,7 +48,7 @@
 
 .PARAMETER NodeRelease
     Copies only the signed release of DiGi Node, from DiGi.Node.UI\releases\stable to SOFTWARE_DIRECTORY\DiGi.Node.Releases.
-    Nothing is built and nothing else is synchronized. On the server PublishNodeRelease.ps1 takes it from there.
+    Nothing is built and nothing else is synchronized. On the server DiGi.Node's PublishNodeRelease.ps1 takes it from there.
 
 .PARAMETER RemoveLogs
     If true (default), removes 'logs' directories and *.log files from directories copied to the software directory after synchronization.
@@ -139,15 +139,21 @@ if ($NodeRelease) {
         exit 2
     }
 
+    $path_PublishNodeRelease = "$baseDir\DiGi.Node\Scripts\PublishNodeRelease.ps1"
+    if (-not (Test-Path -LiteralPath $path_PublishNodeRelease)) {
+        Write-Host "'$path_PublishNodeRelease' not found. Pull DiGi.Node." -ForegroundColor Red
+        exit 1
+    }
+
     $path_Scripts = "$softwareDir\Scripts"
     $releasesDir = "$softwareDir\DiGi.Node.Releases"
     New-Item -ItemType Directory -Path $path_Scripts, $releasesDir -Force | Out-Null
-    & (Join-Path $PSScriptRoot "PublishNodeRelease.ps1") -Source "$baseDir\DiGi.Node.UI\releases\stable" -Destination $releasesDir
+    & $path_PublishNodeRelease -Source "$baseDir\DiGi.Node.UI\releases\stable" -Destination $releasesDir
     if ($LASTEXITCODE -ne 0) {
         exit $LASTEXITCODE
     }
 
-    Copy-Item -Path (Join-Path $PSScriptRoot "PublishNodeRelease.ps1") -Destination $path_Scripts -Force
+    Copy-Item -LiteralPath $path_PublishNodeRelease -Destination $path_Scripts -Force
     Write-Host "When the folder is synchronized, run Scripts\PublishNodeRelease.ps1 on the server." -ForegroundColor Cyan
     exit 0
 }
