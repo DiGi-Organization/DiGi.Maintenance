@@ -12,7 +12,7 @@ Copy `files/Directories.conf` to `user files/Directories.conf` and configure the
 - `USER_FILES_BACKUP_DIRECTORY`: Target directory for copying and restoring repository `user files` folders (used by `CopyUserFiles.ps1`).
 - `GLOBAL_AGENTS_FILE`: Path to a machine-global `AGENTS.md` outside the workspace, refreshed from the AI Guidelines by `UpdateAgents.ps1`. Leave empty to skip that step.
 - `INCLUDE_YEAR_BUILT_PREDICTION_EXTENSION`: Opt-in (`true`, `1` or `yes`; anything else is off). Assembles the Year Built prediction runner and its `model.pt` into the tray application's bin (`Deploy.ps1`). Set it only on a machine that deploys to an ML-capable host.
-- `INCLUDE_LAYA_MODELS`: Opt-in, parsed the same way. Deploys the Laya runtime package and released checkpoints to `SOFTWARE_DIRECTORY\DiGi.Laya` with `DeployLaya.ps1` after the software syncs (`Deploy.ps1`).
+- `INCLUDE_LAYA_MODELS`: Opt-in, parsed the same way. Deploys the Laya runtime package and released checkpoints to `SOFTWARE_DIRECTORY\DiGi.Laya` with `DiGi.Laya/Scripts/DeployLaya.ps1` after the software syncs (`Deploy.ps1`).
 - `LAYA_MODELS_DIRECTORY`: Released Laya checkpoints on this machine, outside the workspace — one subfolder per model, with an optional `<name>.calibration.json` beside it.
 
 ### `user files/LocalModelServer.conf`
@@ -22,6 +22,20 @@ Optional. Copy `files/LocalModelServer.conf` to `user files/LocalModelServer.con
 - `LMS_CPU_THREADS`: CPU thread pool written by `profile apply` (default 8).
 - `LMS_CLIENT_PROMPT_BUDGET`, `LMS_OUTPUT_RESERVE`, `LMS_OVERHEAD`: the agent client's max prompt, max output and fixed per-request overhead (defaults 114688 / 16384 / 40800).
 - `LMS_SESSION_ROOT`: folder of per-session `events.jsonl` read by `sessions` (default `%USERPROFILE%\.copilot\session-state`).
+
+---
+
+## Scripts of One Repository
+
+A script that concerns one repository only lives in `<Repository>/Scripts/`, with a `README.md` that says when and how to
+run it (`Maintenance - Scripts.md` §8). Paths are relative to the workspace root.
+
+| Index | Scripts |
+|---|---|
+| `DiGi.Laya/Scripts/README.md` | `DeployLaya.ps1`, `InstallPythonEnvironment.ps1` |
+| `DiGi.WebAPI.WindowsService/Scripts/README.md` | `UpdateWebAPIService.ps1` |
+| `DiGi.GIS.WebAPI/Scripts/README.md` | `CheckBuildingDataColumns.ps1`, `SummarizeAddressPointImportLog.ps1` |
+| `DiGi.GIS.PostgreSQL/Scripts/README.md` | `ExplainAddressPointSearch.ps1`, `ExplainOrtoDatasRetire.ps1` |
 
 ---
 
@@ -179,7 +193,7 @@ PowerShell -ExecutionPolicy Bypass -File ".\Deploy.ps1" -RemoveLogs:$false
 # Trial: another folder instead of SOFTWARE_DIRECTORY
 PowerShell -ExecutionPolicy Bypass -File ".\Deploy.ps1" -SkipBuild -SoftwareDirectory "<Folder>"
 ```
-The settings of DiGi Node (`extensions\node\Node.json`, `NodeAdmin.json`) never reach the software directory: they belong to the server. It gets the committed files as `*.default.json`, the script `Scripts\UpdateWebAPIService.ps1`, and `DiGi.WebAPI.WindowsService.sha256`, the list of the service's files. When a file or an extension did not arrive whole, no list is written.
+The settings of DiGi Node (`extensions\node\Node.json`, `NodeAdmin.json`) never reach the software directory: they belong to the server. It gets the committed files as `*.default.json`, the script `Scripts\UpdateWebAPIService.ps1` (from `DiGi.WebAPI.WindowsService/Scripts`), and `DiGi.WebAPI.WindowsService.sha256`, the list of the service's files. When a file or an extension did not arrive whole, no list is written.
 
 ### Publish a Release of DiGi Node
 `Deploy.ps1 -NodeRelease` copies only the signed release from `DiGi.Node.UI\releases\stable` to `SOFTWARE_DIRECTORY\DiGi.Node.Releases`; it builds nothing and synchronizes nothing else. `PublishNodeRelease.ps1` then runs **on the server** and copies it into `ReleasesDirectory` of the service's `Node.json`. Both check size and SHA-256 of the installer and of every package of the version first, copy only files the release names, and copy `release.json` last. Refused are an incomplete folder, a trial, an older version, and other content for a published package.
@@ -213,38 +227,6 @@ On the server, `NodeAdmin.json` needs `"Enabled": true`, this `Key`, and the pub
 ```powershell
 pwsh -NoProfile -ExecutionPolicy Bypass -File ".\SignNodePackage.ps1" -Package "..\..\DiGi.Node.UI\packages\digi.canary-0.1.0.zip" -KeyFile "E:\key-1.pem"
 pwsh -NoProfile -ExecutionPolicy Bypass -File ".\UploadNodePackage.ps1" -Package "..\..\DiGi.Node.UI\packages\digi.canary-0.1.0.zip" -HostUri "https://api.example.com"
-```
-
-### Update the Web API Service on a Server
-`UpdateWebAPIService.ps1` runs **on the server**, as administrator, in Windows PowerShell 5.1 or PowerShell 7, from the `Scripts` folder of the synchronized software directory. It refuses a folder that does not match its list (synchronization not finished), stops the service, copies new and changed files, removes old program files, starts the service and checks that it answers. `Node.json`, `NodeAdmin.json`, logs, data and folders that exist only on the server stay; every other settings file in the deployed folder (`*.conf`, `appsettings.json`) replaces the one of the server and is named in the output.
-```powershell
-# See what would change
-powershell -NoProfile -ExecutionPolicy Bypass -File ".\UpdateWebAPIService.ps1" -Preview
-
-# Update
-powershell -NoProfile -ExecutionPolicy Bypass -File ".\UpdateWebAPIService.ps1"
-```
-
-### Deploy Laya Models
-Deploys the Laya runtime package (`requirements.txt`, `InstallPythonEnvironment.ps1`) and released checkpoints to `<SoftwareDirectory>\DiGi.Laya\`. `Deploy.ps1` calls it when `INCLUDE_LAYA_MODELS` is set; consumer deploy scripts (bodyplan) call it directly. Each checkpoint is copied from an allowlist of the checkpoint layout (everything else is printed on the `Not deployed:` line), its `<name>.calibration.json` is copied beside it, and `models\<name>.manifest.json` is written beside the folder - never inside it, because DiGi.Laya identifies a checkpoint by the SHA-256 of its whole folder. An unchanged model is skipped; a deployed model is removed only by `-Remove`. Exits with code 1 when a model failed. See `Coding - Laya.md`.
-```powershell
-# Deploy every model in the released checkpoints directory
-PowerShell -ExecutionPolicy Bypass -File ".\DeployLaya.ps1" -SoftwareDirectory "<SoftwareDirectory>" -ModelsDirectory "<LayaModelsDirectory>"
-
-# Deploy one model and remove another from the software directory
-PowerShell -ExecutionPolicy Bypass -File ".\DeployLaya.ps1" -SoftwareDirectory "<SoftwareDirectory>" -ModelsDirectory "<LayaModelsDirectory>" -ModelNames "recipe_classification" -Remove "recipe_classification_old"
-```
-
-### Install the Laya Python Environment (on a host)
-Run on each host that runs Laya - never by `Deploy.ps1`. Creates the virtual environment, installs torch from the PyTorch CPU or CUDA (`cu128` by default) wheel index, then `requirements.txt`, and writes `environment.json`. A re-run with the same requirements and torch variant is a no-op. Put the environment **outside** the synced software directory: it is several GB and specific to the host.
-
-Host procedure:
-1. Install CPython 3.10 or newer, readable and executable by the account of the service that runs the consumer (`DiGi.WebAPI.WindowsService` on the database server).
-2. Run the script below from the deployed `DiGi.Laya` folder.
-3. Set the consumer's conf: `PythonPath` = the printed venv `python.exe`, `ModelPath` = `<SoftwareDirectory>\DiGi.Laya\models\<name>`, `CalibrationPath` = `<SoftwareDirectory>\DiGi.Laya\models\<name>.calibration.json`.
-4. Run the consumer's preflight (`Query.LayaEnvironmentResult`, e.g. bodyplan's `--check`).
-```powershell
-PowerShell -ExecutionPolicy Bypass -File ".\InstallPythonEnvironment.ps1" -PythonPath "<python.exe>" -RequirementsPath ".\requirements.txt" -Destination "<VenvDirectoryOutsideSoftwareDirectory>" -Torch cpu
 ```
 
 ### Copy User Files
@@ -387,25 +369,6 @@ PowerShell -ExecutionPolicy Bypass -File ".\SyncLabelsAllRepos.ps1" -Repo "DiGi.
 
 # Sync labels across all DiGi repositories
 PowerShell -ExecutionPolicy Bypass -File ".\SyncLabelsAllRepos.ps1"
-```
-
-### Explain the OrtoDatas Retire Statement (on the database server)
-Diagnoses the poison-row retirement of the OrtoDatas download queue against the production queue table
-(DiGi.GIS.PostgreSQL#145). Runs on the database server, against the Storage database the GIS Web API reads
-(`GIS_PostgreSQL_Storage.conf`): lists the queue entries of a county part with their `attempts`, checks that
-the column is NOT NULL and which indexes the table carries, prints the plan of the retirement as it shipped
-before the fix (unsargable `COALESCE`) and of the fixed statement (`attempts >= 5`), and measures the fixed
-statement inside transactions that are rolled back. Everything is read-only or rolled back - `EXPLAIN` without
-`ANALYZE` never executes the DELETE - and the password is passed to psql through the process environment only.
-Output: `OrtoDatas_Retire_Explain.txt` in the output directory, describing that server's database only, never a
-development one (`Coding - PostgreSQL.md` section 6). Exits 0 when the run completed, 1 when psql failed, 2 on
-an invalid invocation.
-```powershell
-# Find GIS_PostgreSQL_Storage.conf under a software directory
-PowerShell -ExecutionPolicy Bypass -File ".\ExplainOrtoDatasRetire.ps1" -Root "<software directory>" -OutputDirectory "<folder>"
-
-# Explicit conf and county part (default 17371 - the part of DiGi.GIS.PostgreSQL#145)
-PowerShell -ExecutionPolicy Bypass -File ".\ExplainOrtoDatasRetire.ps1" -ConfPath "<path>\GIS_PostgreSQL_Storage.conf" -CountyId 17371
 ```
 
 ### Setup the node_main Database (one-time, per server)

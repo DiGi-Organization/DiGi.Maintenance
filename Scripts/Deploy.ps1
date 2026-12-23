@@ -29,7 +29,7 @@
     the "not deployed" line.
 
     The Laya models are opt-in too. Set INCLUDE_LAYA_MODELS=true and LAYA_MODELS_DIRECTORY (released checkpoints,
-    outside the workspace) and, after the software syncs, DeployLaya.ps1 deploys the Laya runtime package and every
+    outside the workspace) and, after the software syncs, DiGi.Laya\Scripts\DeployLaya.ps1 deploys the runtime package and every
     checkpoint to SOFTWARE_DIRECTORY\DiGi.Laya - its own top-level destination, never synchronized as a whole. An
     unchanged checkpoint is skipped, and a deployed one is never removed by this script. The Python environment is
     created on each host with InstallPythonEnvironment.ps1, never here.
@@ -353,7 +353,12 @@ foreach ($Pair in $SyncList) {
 
         $path_Scripts = "$softwareDir\Scripts"
         New-Item -ItemType Directory -Path $path_Scripts -Force | Out-Null
-        Copy-Item -Path (Join-Path $PSScriptRoot "UpdateWebAPIService.ps1") -Destination $path_Scripts -Force
+        $path_UpdateScript = "$baseDir\DiGi.WebAPI.WindowsService\Scripts\UpdateWebAPIService.ps1"
+        if (Test-Path -LiteralPath $path_UpdateScript) {
+            Copy-Item -LiteralPath $path_UpdateScript -Destination $path_Scripts -Force
+        } else {
+            Write-Warning "'$path_UpdateScript' not found - the server keeps the update script it has. Pull DiGi.WebAPI.WindowsService."
+        }
     }
 
     # Single files copied from inside a directory the sync excluded, at the same relative path.
@@ -433,13 +438,16 @@ foreach ($Pair in $SyncList) {
 # on every deploy and delete every model a host still depends on. Left unset, an existing DiGi.Laya folder is not
 # touched - unlike the Year Built runner, it is not carried inside another application's bin.
 if ($includeLayaModels) {
+    $path_DeployLaya = "$baseDir\DiGi.Laya\Scripts\DeployLaya.ps1"
     if ([string]::IsNullOrWhiteSpace($softwareDir)) {
         Write-Warning "INCLUDE_LAYA_MODELS is set but SOFTWARE_DIRECTORY is not - the Laya models are not deployed."
     } elseif ([string]::IsNullOrWhiteSpace($layaModelsDir) -or -not (Test-Path $layaModelsDir)) {
         Write-Warning "INCLUDE_LAYA_MODELS is set but LAYA_MODELS_DIRECTORY ('$layaModelsDir') does not exist - the Laya models are not deployed."
+    } elseif (-not (Test-Path -LiteralPath $path_DeployLaya)) {
+        Write-Warning "'$path_DeployLaya' not found - the Laya models are not deployed. Pull DiGi.Laya."
     } else {
         Write-Host "Deploying Laya models: $layaModelsDir -> $softwareDir\DiGi.Laya" -ForegroundColor White
-        & (Join-Path $PSScriptRoot "DeployLaya.ps1") -SoftwareDirectory $softwareDir -ModelsDirectory $layaModelsDir
+        & $path_DeployLaya -SoftwareDirectory $softwareDir -ModelsDirectory $layaModelsDir
         if ($LASTEXITCODE -ne 0) {
             Write-Warning "DeployLaya.ps1 reported a failure (exit code $LASTEXITCODE) - see the Laya lines above."
         }

@@ -6,8 +6,8 @@
     extension) onto the local repository whose project builds it, and reports per repository:
       - deployed version and build time (UTC, the 'Revision' stamp of 'Directory.Build.props');
       - the local version, when 'Directory.Build.props' now says something else;
-      - code commits on the local branch made after that build (commits touching only '.agents/', 'documentation/'
-        or '*.md' are ignored - they never change what ships). With a key the host also reports the built commit
+      - code commits on the local branch made after that build (commits touching only '.agents/', 'documentation/',
+        'Scripts/' or '*.md' are ignored - they never change what ships). With a key the host also reports the built commit
         hash, and the count becomes exact ('<hash>..HEAD');
       - uncommitted files.
     Third-party assemblies (no 14-digit build stamp) are ignored. By default only repositories that need attention
@@ -164,7 +164,7 @@ if ($Repo -ne "") {
     $paths = @($groups.Keys)
 }
 
-$excludes = @(".", ":(exclude).agents", ":(exclude)documentation", ":(exclude)*.md")
+$excludes = @(".", ":(exclude).agents", ":(exclude)documentation", ":(exclude)Scripts", ":(exclude)*.md")
 $results = @()
 foreach ($path in $paths) {
     $entries = @($groups[$path])
