@@ -28,6 +28,11 @@
 .PARAMETER TrialFeed
     Where the trial looks for updates, http://localhost:<port>/. Serve releases\trial there.
 
+.PARAMETER TrialServer
+    The development server the trial talks to: http://localhost:<port>/, or http://<address>:<port>/ with a private IPv4
+    address (10.x, 172.16-31.x, 192.168.x) for a laptop or a virtual machine. The connection is not encrypted, so use a
+    test database and a network you trust. Without it the trial talks to the real server. A release never has this address.
+
 .EXAMPLE
     PowerShell -NoProfile -ExecutionPolicy Bypass -File ".\PackNode.ps1"
 #>
@@ -35,7 +40,8 @@ param (
     [switch]$Trial,
     [string]$Version,
     [string]$TrialKey,
-    [string]$TrialFeed = "http://localhost:5199/"
+    [string]$TrialFeed = "http://localhost:5199/",
+    [string]$TrialServer
 )
 
 $ErrorActionPreference = "Stop"
@@ -69,12 +75,25 @@ if ($Trial) {
         Stop-Refused "The feed of a trial is http://localhost:<port>/."
     }
 
+    # Never another public server: what a trial sends is not encrypted.
+    if ($TrialServer) {
+        $address = $null
+        $isAddress = $TrialServer -cmatch '\Ahttp://(localhost|(?:\d{1,3}\.){3}\d{1,3}):\d{1,5}/\z'
+        $isPrivate = $isAddress -and ($Matches[1] -ceq "localhost" -or ([System.Net.IPAddress]::TryParse($Matches[1], [ref]$address) -and $address.ToString() -ceq $Matches[1] -and $Matches[1] -match '\A(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)'))
+        if (-not $isPrivate -or -not [System.Uri]::IsWellFormedUriString($TrialServer, [System.UriKind]::Absolute)) {
+            Stop-Refused "The server of a trial is http://localhost:<port>/ or http://<private IPv4 address>:<port>/."
+        }
+    }
+
     $properties += "-p:NodeTrialKey=$TrialKey"
     $properties += "-p:NodeTrialFeed=$TrialFeed"
+    if ($TrialServer) {
+        $properties += "-p:NodeTrialServer=$TrialServer"
+    }
 }
 else {
-    if ($Version -or $TrialKey) {
-        Stop-Refused "-Version and -TrialKey are only for -Trial. The version of a release is the one of Directory.Build.props."
+    if ($Version -or $TrialKey -or $TrialServer) {
+        Stop-Refused "-Version, -TrialKey and -TrialServer are only for -Trial. The version of a release is the one of Directory.Build.props."
     }
 
     [xml]$props = Get-Content (Join-Path $repository "Directory.Build.props") -Raw

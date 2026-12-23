@@ -155,6 +155,10 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File ".\SignNodeRelease.ps1" -KeyFile "
 
 # Sign a list of server keys instead
 pwsh -NoProfile -ExecutionPolicy Bypass -File ".\SignNodeRelease.ps1" -KeyFile "E:\release-2027-a.pem" -KeyList "C:\Temp\keys.json"
+
+# A trial that talks to a development server (a test database only: the connection is not encrypted)
+pwsh -NoProfile -ExecutionPolicy Bypass -File ".\NewNodeReleaseKey.ps1" -KeyId "trial-dev" -Directory C:\Temp
+PowerShell -NoProfile -ExecutionPolicy Bypass -File ".\PackNode.ps1" -Trial -Version 0.0.1 -TrialKey "trial-dev|<public key>" -TrialServer "http://localhost:5297/"
 ```
 
 ### Sync Output Directories
