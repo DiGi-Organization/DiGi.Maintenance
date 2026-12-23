@@ -203,13 +203,13 @@ every repository in scope, when it exists.
 | `Coding - GIS Administrative Data.md` | Anything keyed by a county code or id; the Subdivision layer. |
 | `Coding - PostgreSQL.md` | PostgreSQL/Npgsql code, production vs development databases. |
 | `Coding - PostgreSQL Distributed Queue Processing.md` | Distributed claim/acknowledge update queues. |
-| `XML Documentation.md` | Reading generated API docs; adding or auditing XML docs. |
+| `Coding - XML Documentation.md` | Reading generated API docs; adding or auditing XML docs. |
 | `GitHub - Branches and Commits.md` | Where to commit, the pre-commit sweep, plan files, pulling all repos, releases. |
 | `GitHub - Issues.md` | Creating, editing, verifying and closing issues; dependencies. |
 | `GitHub - Labels.md` | Labels and the mandatory `ai: *` tier. |
 | `GitHub - Sub-Issues.md` | Sub-issues for a multi-repository feature. |
 | `GitHub - Workspace Setup.md` | Folder layout and new-machine setup. |
-| `GitHub Wiki.md` | Editing wiki pages. |
+| `GitHub - Wiki.md` | Editing wiki pages. |
 | `Maintenance - Scripts.md` | `DiGi.Maintenance/Scripts`; scripted edits and line endings. |
 | `Maintenance - Local Model Server.md` | Delegating to the local LM Studio model; drafting one file behind a build gate (`draft`, `ledger`); sizing a sub-agent task. |
 | `Maintenance - AI Guidelines Propagation.md` | Adding, splitting or removing a guideline. |
