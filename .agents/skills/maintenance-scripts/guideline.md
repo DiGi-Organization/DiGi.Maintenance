@@ -61,6 +61,11 @@ They walk `Get-ChildItem -Directory -Filter "DiGi.*"` under the workspace root (
 - **`Deploy.ps1`** builds (unless `-SkipBuild`; a failed build copies nothing), syncs `bin` closures to
   `SOFTWARE_DIRECTORY`, purges `logs` from destinations unless `-RemoveLogs:$false`. Opt-ins:
   `INCLUDE_YEAR_BUILT_PREDICTION_EXTENSION` (`Coding - YOLO.md` §5), `INCLUDE_LAYA_MODELS` (`Coding - Laya.md` §5).
+- **`PublishNode.ps1`** publishes DiGi Node self-contained into `DiGi.Node.UI\publish` (never into `bin`); run it before the
+  facts of `DiGi.Node.UI.xUnit` that start the shipped worker, and again after a change to the worker, the tray or
+  `DiGi.Node.Runtime`. `PackNode.ps1` packs it into `releases\stable`; `PackNode.ps1 -Trial` leaves a build with a trial key
+  in `publish`, so publish again after it. `NewNodeReleaseKey.ps1` and `SignNodeRelease.ps1` are the owner's to run: never
+  run them with a release key, and never ask for a passphrase.
 - **`SyncDirectory.ps1`** clears each destination's top level (so a nested destination is wiped by its parent's sync) but
   keeps top-level `*.conf`; `runtimes`, satellite resource folders and any top-level folder mirroring a subfolder of the
   source's `files`/`user files` are runtime assets that travel with `bin`. `-ExcludeDirectory`/`-ExcludeFile` keep run

@@ -8,6 +8,8 @@
 3. **Speed:** sacrificed for quality and reasoning.
 
 Always:
+- **Repository guidelines:** for every repository in scope also open `<Repository>/documentation/AI Guidelines/README.md`
+  when it exists; its rules apply in addition to the skills below.
 - The C# codebase is many **separate** projects, not one solution.
 - **API docs before source:** `documentation/API/<AssemblyName>/<Namespace>.md` holds every public signature and
   `<summary>` (rebuild to refresh); look a member up with `GetApi.ps1`, never read a page whole; open `.cs` only to edit
