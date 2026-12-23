@@ -9,6 +9,12 @@
     2. Synchronizes UI and WindowsService bin directories to the target SOFTWARE_DIRECTORY configured in 'user files/Directories.conf'.
     3. Optionally removes 'logs' directories and log files from all directories copied to the software directory.
 
+    The settings of DiGi Node, 'extensions\node\Node.json' and 'NodeAdmin.json', belong to the server (DiGi.Node D98)
+    and never reach the software directory. It gets the committed files as 'Node.default.json' and
+    'NodeAdmin.default.json', and UpdateWebAPIService.ps1, which installs the service on the server from there.
+    'DiGi.WebAPI.WindowsService.sha256' beside the service lists its files, so that script never installs a folder
+    that is still being synchronized.
+
     The Year Built prediction runner is opt-in. Set INCLUDE_YEAR_BUILT_PREDICTION_EXTENSION=true in
     'user files/Directories.conf' on a machine that deploys to an ML-capable host, and DiGi.GIS.YOLO.UI's
     output is assembled into DiGi.GIS.PostgreSQL.UI\bin\extensions\DiGi.GIS.YOLO.UI.ConsoleApp before the
@@ -37,6 +43,9 @@
 .PARAMETER SkipBuild
     Deploys the bin folders as last built.
 
+.PARAMETER SoftwareDirectory
+    Used instead of SOFTWARE_DIRECTORY of 'user files/Directories.conf': for a trial in another folder.
+
 .PARAMETER RemoveLogs
     If true (default), removes 'logs' directories and *.log files from directories copied to the software directory after synchronization.
 #>
@@ -44,7 +53,8 @@ param (
     [string]$Configuration = "Release",
     [string]$VsMsbuildPath = "",
     [switch]$SkipBuild,                      # Deploy the bin folders as last built
-    $RemoveLogs = $true
+    $RemoveLogs = $true,
+    [string]$SoftwareDirectory = ""          # Instead of SOFTWARE_DIRECTORY of Directories.conf
 )
 
 if ($RemoveLogs -is [string]) {
@@ -113,13 +123,16 @@ if (Test-Path $confPath) {
     Write-Warning "To enable Software sync, copy 'Directories.conf' to that location and set SOFTWARE_DIRECTORY."
 }
 
+if (-not [string]::IsNullOrWhiteSpace($SoftwareDirectory)) {
+    $softwareDir = $SoftwareDirectory
+}
+
 # Define local synchronizations (always run, independent of Software output directory)
 $SyncList = @(
     @{ Source = "$baseDir\DiGi.User.WebAPI\bin";                     Destination = "$baseDir\DiGi.WebAPI.WindowsService\bin\extensions\user";          IsSoftware = $false },
     @{ Source = "$baseDir\DiGi.GIS.WebAPI\bin";                      Destination = "$baseDir\DiGi.WebAPI.WindowsService\bin\extensions\gis";           IsSoftware = $false },
     @{ Source = "$baseDir\DiGi.GLTF.WebAPI\bin";                     Destination = "$baseDir\DiGi.WebAPI.WindowsService\bin\extensions\gltf";          IsSoftware = $false },
     @{ Source = "$baseDir\DiGi.Communication.WebAPI\bin";            Destination = "$baseDir\DiGi.WebAPI.WindowsService\bin\extensions\communication"; IsSoftware = $false },
-    # Ships the committed or "user files" Node.json and NodeAdmin.json. Keeping a server's own copies is DiGi.Maintenance#24.
     @{ Source = "$baseDir\DiGi.Node\bin";                            Destination = "$baseDir\DiGi.WebAPI.WindowsService\bin\extensions\node";          IsSoftware = $false }
 )
 
@@ -240,6 +253,11 @@ if (Test-Path $trayApplicationSourceDir) {
     }
 }
 
+# Settings that only the owner changes, on the server: 'Enabled' opens the nodes to every account (DiGi.Node D98), and
+# NodeAdmin.json holds the operator key. The local service keeps the ones of the build, so a development server works.
+$serverSettingNames = @("Node", "NodeAdmin")
+$serverSettingPaths = @($serverSettingNames | ForEach-Object { "extensions\node\$_.json" })
+
 # Append Software synchronizations if Software directory was successfully parsed
 if (-not [string]::IsNullOrWhiteSpace($softwareDir)) {
     Write-Host "DiGi.GIS.PostgreSQL.UI - not deployed: $(if ($trayApplicationDirectories_Skipped) { $trayApplicationDirectories_Skipped -join ', ' } else { '(none)' })" -ForegroundColor Cyan
@@ -249,7 +267,7 @@ if (-not [string]::IsNullOrWhiteSpace($softwareDir)) {
         @{ Source = "$baseDir\DiGi.GIS.UI\bin";                      Destination = "$softwareDir\DiGi.GIS.UI";              IsSoftware = $true },
         @{ Source = "$baseDir\DiGi.GIS.WebAPI.UI\bin";               Destination = "$softwareDir\DiGi.GIS.WebAPI.UI";       IsSoftware = $true },
         @{ Source = "$baseDir\DiGi.WebAPI.UI\bin";                   Destination = "$softwareDir\DiGi.WebAPI.UI";           IsSoftware = $true },
-        @{ Source = "$baseDir\DiGi.WebAPI.WindowsService\bin";       Destination = "$softwareDir\DiGi.WebAPI.WindowsService"; IsSoftware = $true }
+        @{ Source = "$baseDir\DiGi.WebAPI.WindowsService\bin";       Destination = "$softwareDir\DiGi.WebAPI.WindowsService"; IsSoftware = $true; ExcludePath = $serverSettingPaths }
     )
 } else {
     Write-Warning "SOFTWARE_DIRECTORY is not set. Software synchronization will be skipped."
@@ -267,13 +285,51 @@ if (-not (Test-Path $HelperScript)) {
     exit
 }
 
+# The files of a source that did not reach the destination whole. Logs are no part of a deploy.
+function Get-MissingFiles {
+    param([string]$Source, [string]$Destination, [string[]]$ExcludePath)
+
+    $directory = (Resolve-Path -LiteralPath $Source).ProviderPath
+    foreach ($file in Get-ChildItem -LiteralPath $directory -Recurse -File -Force) {
+        $relativePath = $file.FullName.Substring($directory.Length + 1)
+        if ($ExcludePath -contains $relativePath -or $relativePath -match '(\A|\\)logs\\' -or $relativePath -like "*.log") {
+            continue
+        }
+
+        $file_Destination = Get-Item -LiteralPath (Join-Path $Destination $relativePath) -Force -ErrorAction SilentlyContinue
+        if ($null -eq $file_Destination -or $file_Destination.Length -ne $file.Length) {
+            $relativePath
+        }
+    }
+}
+
+# Extensions of the service that did not arrive whole: then the server gets no list and refuses the update.
+$extensions_Incomplete = @()
+
 foreach ($Pair in $SyncList) {
     Write-Host "Processing: $($Pair.Source) -> $($Pair.Destination)" -ForegroundColor White
     
     # Execute the sync script using the call operator (&) and the full path
     $excludeDirectory = if ($Pair.ContainsKey("ExcludeDirectory")) { $Pair.ExcludeDirectory } else { @() }
     $excludeFile = if ($Pair.ContainsKey("ExcludeFile")) { $Pair.ExcludeFile } else { @() }
-    & $HelperScript -Source $Pair.Source -Destination $Pair.Destination -ExcludeDirectory $excludeDirectory -ExcludeFile $excludeFile
+    $excludePath = if ($Pair.ContainsKey("ExcludePath")) { $Pair.ExcludePath } else { @() }
+    & $HelperScript -Source $Pair.Source -Destination $Pair.Destination -ExcludeDirectory $excludeDirectory -ExcludeFile $excludeFile -ExcludePath $excludePath
+
+    # The committed settings as a template for a server that has none yet, never the ones of 'user files'.
+    if ($Pair.ContainsKey("ExcludePath")) {
+        foreach ($name in $serverSettingNames) {
+            $path_Default = "$baseDir\DiGi.Node\files\$name.json"
+            if (Test-Path $path_Default) {
+                Copy-Item -Path $path_Default -Destination (Join-Path $Pair.Destination "extensions\node\$name.default.json") -Force
+            } else {
+                Write-Warning "'$path_Default' not found - a new server gets no $name.default.json."
+            }
+        }
+
+        $path_Scripts = "$softwareDir\Scripts"
+        New-Item -ItemType Directory -Path $path_Scripts -Force | Out-Null
+        Copy-Item -Path (Join-Path $PSScriptRoot "UpdateWebAPIService.ps1") -Destination $path_Scripts -Force
+    }
 
     # Single files copied from inside a directory the sync excluded, at the same relative path.
     if ($Pair.ContainsKey("IncludePath")) {
@@ -318,6 +374,32 @@ foreach ($Pair in $SyncList) {
         }
     }
     
+    if ($Pair.Destination.StartsWith("$baseDir\DiGi.WebAPI.WindowsService\bin\extensions\", [System.StringComparison]::OrdinalIgnoreCase)) {
+        if (-not (Test-Path $Pair.Source) -or @(Get-MissingFiles -Source $Pair.Source -Destination $Pair.Destination).Count -gt 0) {
+            $extensions_Incomplete += Split-Path $Pair.Destination -Leaf
+        }
+    }
+
+    # The list UpdateWebAPIService.ps1 checks on the server. A copy that is not whole gets none.
+    if ($Pair.ContainsKey("ExcludePath")) {
+        $path_List = "$($Pair.Destination).sha256"
+        Remove-Item -LiteralPath $path_List -Force -ErrorAction SilentlyContinue
+
+        $relativePaths_Missing = @(Get-MissingFiles -Source $Pair.Source -Destination $Pair.Destination -ExcludePath $Pair.ExcludePath)
+        if ($extensions_Incomplete.Count -gt 0) {
+            Write-Warning "Extension(s) not copied whole: $($extensions_Incomplete -join ', '). The server cannot be updated from '$($Pair.Destination)'."
+        } elseif ($relativePaths_Missing.Count -gt 0) {
+            Write-Warning "$($relativePaths_Missing.Count) file(s) did not reach '$($Pair.Destination)', the first is '$($relativePaths_Missing[0])'. The server cannot be updated from it."
+        } else {
+            $destination = (Resolve-Path -LiteralPath $Pair.Destination).ProviderPath
+            $lines = @(Get-ChildItem -LiteralPath $destination -Recurse -File -Force | Sort-Object FullName | ForEach-Object {
+                "$((Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash) $($_.FullName.Substring($destination.Length + 1))"
+            })
+            [System.IO.File]::WriteAllLines($path_List, [string[]]$lines)
+            Write-Host "Listed $($lines.Count) files in $path_List." -ForegroundColor Green
+        }
+    }
+
     Write-Host "-------------------------------------------"
 }
 

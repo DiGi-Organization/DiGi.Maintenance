@@ -171,6 +171,20 @@ PowerShell -ExecutionPolicy Bypass -File ".\Deploy.ps1" -Configuration Debug
 
 # Sync directories preserving log files
 PowerShell -ExecutionPolicy Bypass -File ".\Deploy.ps1" -RemoveLogs:$false
+
+# Trial: another folder instead of SOFTWARE_DIRECTORY
+PowerShell -ExecutionPolicy Bypass -File ".\Deploy.ps1" -SkipBuild -SoftwareDirectory "<Folder>"
+```
+The settings of DiGi Node (`extensions\node\Node.json`, `NodeAdmin.json`) never reach the software directory: they belong to the server. It gets the committed files as `*.default.json`, the script `Scripts\UpdateWebAPIService.ps1`, and `DiGi.WebAPI.WindowsService.sha256`, the list of the service's files. When a file or an extension did not arrive whole, no list is written.
+
+### Update the Web API Service on a Server
+`UpdateWebAPIService.ps1` runs **on the server**, as administrator, in Windows PowerShell 5.1 or PowerShell 7, from the `Scripts` folder of the synchronized software directory. It refuses a folder that does not match its list (synchronization not finished), stops the service, copies new and changed files, removes old program files, starts the service and checks that it answers. `Node.json`, `NodeAdmin.json`, logs, data and folders that exist only on the server stay; every other settings file in the deployed folder (`*.conf`, `appsettings.json`) replaces the one of the server and is named in the output.
+```powershell
+# See what would change
+powershell -NoProfile -ExecutionPolicy Bypass -File ".\UpdateWebAPIService.ps1" -Preview
+
+# Update
+powershell -NoProfile -ExecutionPolicy Bypass -File ".\UpdateWebAPIService.ps1"
 ```
 
 ### Deploy Laya Models

@@ -22,6 +22,10 @@
 .PARAMETER ExcludeFile
     Wildcard patterns (-like) for top-level file names in the source that are not copied, such as
     training inputs that a build copies into the output beside the deployable files.
+
+.PARAMETER ExcludePath
+    Relative paths of files or folders at any depth that are not copied, such as settings that belong
+    to the target machine ('extensions\node\Node.json').
 #>
 param (
     [Parameter(Mandatory=$true)]
@@ -32,8 +36,30 @@ param (
 
     [string[]]$ExcludeDirectory = @(),
 
-    [string[]]$ExcludeFile = @()
+    [string[]]$ExcludeFile = @(),
+
+    [string[]]$ExcludePath = @()
 )
+
+# Copies one entry. A folder that holds an excluded path is walked, every other one is copied as a whole.
+function Copy-Entry {
+    param([System.IO.FileSystemInfo]$Entry, [string]$Target, [string]$RelativePath)
+
+    if ($ExcludePath -contains $RelativePath) {
+        return
+    }
+
+    if (-not $Entry.PSIsContainer -or -not ($ExcludePath | Where-Object { $_ -and $_.StartsWith("$RelativePath\", [System.StringComparison]::OrdinalIgnoreCase) })) {
+        Copy-Item -LiteralPath $Entry.FullName -Destination $Target -Recurse -Force -PassThru -ErrorAction Stop
+        return
+    }
+
+    $directory = Join-Path $Target $Entry.Name
+    New-Item -ItemType Directory -Path $directory -Force -ErrorAction Stop
+    foreach ($child in Get-ChildItem -LiteralPath $Entry.FullName -Force) {
+        Copy-Entry -Entry $child -Target $directory -RelativePath "$RelativePath\$($child.Name)"
+    }
+}
 
 # Check if source directory exists
 if (-not (Test-Path -Path $Source)) {
@@ -79,7 +105,7 @@ try {
         return
     }
 
-    $copiedItems = $sourceItems | Copy-Item -Destination $Destination -Recurse -Force -PassThru -ErrorAction Stop
+    $copiedItems = $sourceItems | ForEach-Object { Copy-Entry -Entry $_ -Target $Destination -RelativePath $_.Name }
     if ($copiedItems) {
         $files = $copiedItems | Where-Object { -not $_.PSIsContainer }
         if ($files) {
