@@ -29,7 +29,7 @@
     The passphrase, for a script that calls this one with a trial key. Leave it out and it is asked for.
 
 .EXAMPLE
-    pwsh -NoProfile -ExecutionPolicy Bypass -File ".\NewNodeReleaseKey.ps1" -KeyId "release-2027-a" -Directory "E:\"
+    pwsh -NoProfile -ExecutionPolicy Bypass -File ".\NewNodeReleaseKey.ps1" -KeyId "release-2027-a" -Directory E:\
 #>
 #Requires -Version 7.4
 param (
@@ -50,6 +50,20 @@ function Stop-Refused {
 
 if ($KeyId -cnotmatch '\A[a-z0-9][a-z0-9-]{0,48}[a-z0-9]\z') {
     Stop-Refused "The key id may only have small letters, digits and hyphens."
+}
+
+# The Command Prompt reads the end of "E:\" as an escaped quotation mark and passes E:" on. No path holds one.
+if ($Directory.EndsWith('"')) {
+    $Directory = $Directory.TrimEnd('"') + "\"
+}
+
+if ($Directory.Contains('"')) {
+    Stop-Refused "The folder could not be read. Write it without quotation marks: -Directory E:\"
+}
+
+# E: alone means the current folder of that drive, not its root.
+if ($Directory -match '\A[A-Za-z]:\z') {
+    $Directory += "\"
 }
 
 if (-not (Test-Path -LiteralPath $Directory -PathType Container)) {
