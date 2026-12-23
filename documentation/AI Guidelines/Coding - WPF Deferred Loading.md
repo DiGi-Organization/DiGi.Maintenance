@@ -80,7 +80,8 @@ private async Task ReadXAsync(Func<CancellationToken, Task<Dictionary<int, doubl
 
 ### 2.3 Layout
 The bar gets its own `Auto` row **below** the button row, never a cell of it: the footer's left column holds the
-Import/Export settings buttons (`Coding - Task Prompts and Settings.md` §1), and a bar sharing that cell overlaps them
+Import/Export settings buttons (`Coding - Task Prompts and Settings.md` §1, in
+the `documentation/AI Guidelines` of `DiGi.GIS.PostgreSQL.UI`), and a bar sharing that cell overlaps them
 the moment it shows. Collapsed, the `Auto` row takes no height.
 ```xml
 <Grid.RowDefinitions>

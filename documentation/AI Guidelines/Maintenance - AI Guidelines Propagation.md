@@ -115,7 +115,7 @@ A guideline that concerns **one repository only** (or a product with one main re
 2. Agents reach it through one rule, stated in the `README.md` of this folder, `DiGi/CLAUDE.md`, `.agents/AGENTS.md` and
    `files/README - Coding Guidelines.md`: for every repository in scope, open that index too when it exists. Nothing is
    registered per repository, so a new folder needs no change in `DiGi.Maintenance`.
-3. They apply **in addition to** the workspace guidelines and never restate them. A deliberate exception names the
+3. They apply **in addition to** the workspace guidelines and never restate them; a workspace guideline that names one says which repository holds it. A deliberate exception names the
    workspace guideline and section it departs from.
 4. §1 applies to them. §2–§4 do not: no `Guidelines.json` entry, no generated skill, no regeneration; commit them in their
    own repository. Links inside the repository are relative, links to another repository are GitHub URLs.

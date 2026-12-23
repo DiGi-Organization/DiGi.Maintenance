@@ -18,7 +18,7 @@ keyed by its section numbers. Read only when a rule is disputed or being changed
 </Grid>
 ```
 Retired because that column stopped being empty: the Import/Export settings sweep (DiGi.GIS.PostgreSQL.UI#62-#76,
-`Coding - Task Prompts and Settings.md` §1) put the two 110 px buttons in the same cell, so in the four windows with a
+`Coding - Task Prompts and Settings.md` §1, now in `DiGi.GIS.PostgreSQL.UI`) put the two 110 px buttons in the same cell, so in the four windows with a
 deferred read - `PostgreSQLOrtoDatasAcquisitionUpdateOptionsWindow`, `PostgreSQLTerrainPointUpdateOptionsWindow`,
 `PostgreSQLTerrainPointFillGapsOptionsWindow`, `YearBuiltPredictionsOptionsWindow` - the shown bar drew over them. The
 `_Layout` facts never saw it: they lay the window out with the bar `Collapsed`, which the shared walk skips. Shown, the
