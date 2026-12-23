@@ -6,7 +6,9 @@
 Entry points: `DiGi/CLAUDE.md` (Claude Code) and `.agents/AGENTS.md` (other agents) carry the always-apply rules and route
 here. **Repository guidelines:** for every repository in scope of the task (the one an issue belongs to and each one the
 change touches) also open `<Repository>/documentation/AI Guidelines/README.md` (relative to the workspace root), when it
-exists. It is an index like this one, for rules of that repository only, and they apply **in addition to** these.
+exists. It is an index like this one, for rules of that repository only, and they apply **in addition to** these. Its
+scripts are indexed the same way in `<Repository>/Scripts/README.md`, when that exists
+([Maintenance - Scripts.md](Maintenance%20-%20Scripts.md) §8).
 
 Files are **read on demand**, one per task; each becomes a generated skill. Maintaining this folder:
 [Maintenance - AI Guidelines Propagation.md](Maintenance%20-%20AI%20Guidelines%20Propagation.md).
@@ -53,7 +55,7 @@ Files are **read on demand**, one per task; each becomes a generated skill. Main
 ## Maintenance
 | File | Read when |
 |------|-----------|
-| [Maintenance - Scripts.md](Maintenance%20-%20Scripts.md) | Running or writing DiGi.Maintenance scripts or scripted edits - context scripts first, conf keys, *AllRepos sweeps and the -NoCommit trap, BuildAll order, line endings. |
+| [Maintenance - Scripts.md](Maintenance%20-%20Scripts.md) | Running or writing maintenance scripts (DiGi.Maintenance or a repository's own Scripts) or scripted edits - context scripts first, conf keys, *AllRepos sweeps and the -NoCommit trap, BuildAll order, line endings. |
 | [Maintenance - Local Model Server.md](Maintenance%20-%20Local%20Model%20Server.md) | Delegating to a local LM Studio model, drafting one file behind a build gate or sizing a sub-agent task - draft and ledger, client limit under server context, one slot, thinking budget. |
 | [Maintenance - AI Guidelines Propagation.md](Maintenance%20-%20AI%20Guidelines%20Propagation.md) | Adding, splitting, renaming or removing an AI Guideline or regenerating .agents/skills - Guidelines.json, checklist-first layout, Evidence files, UpdateAgents.ps1. |
 <!-- guidelines:end -->

@@ -126,7 +126,7 @@ merge the version branch into `main`, bump the patch (`0.8.2` → `0.8.3`), bran
 Canonical, task-specific guidelines live in `DiGi.Maintenance/documentation/AI Guidelines/` (relative to the workspace
 root) and are mirrored per repository as skills under `.agents/skills/<skill-name>/SKILL.md`.
 A repository may have guidelines of its own in `<Repository>/documentation/AI Guidelines/README.md`; read that index too for
-every repository in scope, when it exists.
+every repository in scope, when it exists. Its own scripts are indexed in `<Repository>/Scripts/README.md`.
 
 | Guideline | Read it when |
 |---|---|
@@ -160,7 +160,7 @@ every repository in scope, when it exists.
 | `GitHub - Sub-Issues.md` | Sub-issues for a multi-repository feature. |
 | `GitHub - Workspace Setup.md` | Folder layout and new-machine setup. |
 | `GitHub - Wiki.md` | Editing wiki pages. |
-| `Maintenance - Scripts.md` | `DiGi.Maintenance/Scripts`; scripted edits and line endings. |
+| `Maintenance - Scripts.md` | `DiGi.Maintenance/Scripts` or `<Repository>/Scripts`; scripted edits and line endings. |
 | `Maintenance - Local Model Server.md` | Delegating to the local LM Studio model; drafting one file behind a build gate (`draft`, `ledger`); sizing a sub-agent task. |
 | `Maintenance - AI Guidelines Propagation.md` | Adding, splitting or removing a guideline. |
 

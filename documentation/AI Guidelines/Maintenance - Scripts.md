@@ -1,7 +1,8 @@
 # AI Guidelines: Maintenance Scripts, Workspace Operations & Scripted Edits
 
 Scope: `DiGi.Maintenance/Scripts/*.ps1` and the build/deploy flow they drive, plus any scripted or bulk file edit.
-`Scripts/README.md` is the command catalog (exact invocations); this file holds conventions and traps.
+`Scripts/README.md` is the command catalog (exact invocations); this file holds conventions and traps. Scripts of one
+repository only: `<Repository>/Scripts/README.md` (§8).
 
 ## Checklist
 Read this first; open a section only when its line applies to the task.
@@ -12,6 +13,7 @@ Read this first; open a section only when its line applies to the task.
 - `BuildAll.ps1` builds its hard-coded order, never `--no-incremental` across it; `Deploy.ps1`/`SyncDirectory.ps1` semantics (§4).
 - A new script: comment-based help, `param()`, `$ErrorActionPreference = "Stop"`, exit 0/1/2, idempotent, documented in `Scripts/README.md` (§5).
 - Scripted edits: edit bytes and assert the match count, never `sed -i`; the `git add` flag decides the stored line ending; check `git diff --stat` for deletions you did not make (§6).
+- A script that concerns one repository only lives in `<Repository>/Scripts` with its own `README.md` index; its keys stay in `DiGi.Maintenance/user files` (§8).
 
 ## 1. Execution model
 1. Run from `Scripts` with `PowerShell -NoProfile -ExecutionPolicy Bypass -File ".\Script.ps1" -Switch` (`-NoProfile`
@@ -94,7 +96,8 @@ They walk `Get-ChildItem -Directory -Filter "DiGi.*"` under the workspace root (
 4. Load a conf with a small key=value loop (trim, skip `#`/blank, split on the first `=`); a parameter overrides it;
    required → fail, optional → skip (§2).
 5. Idempotent re-runs (`InstallPythonEnvironment.ps1`, `DeployLaya.ps1` skip unchanged work).
-6. Document the invocation in `Scripts/README.md` in the same change; a rule agents must follow also gets a guideline
+6. Document the invocation in the `Scripts/README.md` beside it in the same change (which folder: §8); a rule agents must
+   follow also gets a guideline
    (`Maintenance - AI Guidelines Propagation.md`).
 7. **Output an agent reads is compact:** one line per finding (`<Kind> <path>:<line> <detail>`), nothing for what is fine,
    one summary line, workspace-relative paths, a `-Json` switch emitting a single `ConvertTo-Json -Compress` line. Capture a
@@ -154,3 +157,27 @@ output: `IssueWrite.ps1` (Create/Comment/Close/Block, `GitHub - Issues.md` §1),
 per changed or failed repository plus a count line). The same commands are packaged as workflow
 skills (`digi-verify`, `digi-status`, `digi-api`, `digi-issue`, `digi-guideline-change`,
 `Maintenance - AI Guidelines Propagation.md` §2).
+
+## 8. Repository scripts
+A script that concerns **one repository only** (or a product with one main repository) lives in `<Repository>/Scripts/`; one
+that walks several repositories or serves any of them belongs in `DiGi.Maintenance/Scripts`. What the script handles
+decides, not who calls it: `Deploy.ps1` or a consumer may call the script of another repository by its path. The folder is
+optional: a repository without such scripts has none.
+1. The folder holds `README.md`, the hand-written index (a `Script | Run when` table, then the exact invocations), and the
+   scripts. **A script the index does not list is not found**, because agents are sent to the index, not to the folder. The
+   row says when only the owner may run it. The repositories are public: no key, password or server address in either.
+2. Agents reach it through the rule that leads to the repository guidelines (`Maintenance - AI Guidelines Propagation.md`
+   §5): for every repository in scope, open that index too when it exists. Nothing is registered per repository.
+3. A product of several repositories keeps its scripts once, in the repository that holds its guidelines; the
+   `Scripts/README.md` of the others only points there.
+4. §1, §2, §5 and §6 apply. The folder is as deep as this one, so `"$PSScriptRoot\..\.."` is still the workspace root. Call
+   a shared script by its path (`"$PSScriptRoot\..\..\DiGi.Maintenance\Scripts\CheckHostDependencies.ps1"`), never copy it.
+5. **Keys and machine settings of a script stay in `DiGi.Maintenance/user files`.** The build of a repository can copy its
+   own `user files` into `bin`, and a deploy ships them (`DiGi.Node.WebAPI.csproj` does) - a key put there leaves the
+   machine without an error.
+6. In a guideline a bare script name means `DiGi.Maintenance/Scripts`; any other is written with its repository
+   (`<Repository>/Scripts/<Name>.ps1`), because names such as `Deploy.ps1` repeat.
+7. **Moving a script** takes its callers, the files it reads beside itself (`.config`, `files`), the facts that hold its path,
+   both `README.md` files, the guidelines, documents and wiki pages along. Find them with `git grep -n "<Name>.ps1"` in
+   every repository, the wikis and bodyplan included; a missed caller fails only when it runs.
+8. Which repositories have one: `Get-ChildItem "DiGi.*\Scripts\README.md"` from the workspace root.

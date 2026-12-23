@@ -121,4 +121,5 @@ A guideline that concerns **one repository only** (or a product with one main re
 4. §1 applies to them, the file name included. The categories are the same, and none repeats the repository name
    (`Maintenance - Release Keys.md` in `DiGi.Node`). §2–§4 do not: no `Guidelines.json` entry, no generated skill, no regeneration; commit them in their
    own repository. Links inside the repository are relative, links to another repository are GitHub URLs.
+   Scripts of one repository follow the same pattern in `<Repository>/Scripts/` (`Maintenance - Scripts.md` §8).
 5. Which repositories have one: `Get-ChildItem "DiGi.*\documentation\AI Guidelines\README.md"` from the workspace root.
