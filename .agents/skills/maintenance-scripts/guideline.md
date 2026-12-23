@@ -37,6 +37,7 @@ Key=value files, git-ignored, templates in `files/`. A missing key behaves one o
 |---|---|---|
 | `Directories.conf` | `SOFTWARE_DIRECTORY`, `USER_FILES_BACKUP_DIRECTORY`, `GLOBAL_AGENTS_FILE`, `INCLUDE_YEAR_BUILT_PREDICTION_EXTENSION`, `INCLUDE_LAYA_MODELS`, `LAYA_MODELS_DIRECTORY` | `Deploy.ps1`, `CopyUserFiles.ps1`, `UpdateAgents.ps1`, `DiGi.Laya/Scripts/DeployLaya.ps1` |
 | `WebAPI_Diagnostics.conf` | diagnostic key | `InvestigateServer.ps1` (`-Key` overrides) |
+| `Node_WebAPI.conf` | `HostUri`, `Key` (one server; no template) | `DiGi.Node/Scripts/UploadNodePackage.ps1` |
 | `LocalModelServer.conf` | `LMS_BASE`, `LMS_MODEL`, `LMS_CPU_THREADS`, `LMS_CLIENT_PROMPT_BUDGET`, `LMS_OUTPUT_RESERVE`, `LMS_OVERHEAD`, `LMS_SESSION_ROOT` (an environment variable of the same name overrides; all optional) | `LocalModelServer.ps1` (`Maintenance - Local Model Server.md`) |
 
 Never hard-code a machine path or add a custom `.gitignore` record — add a key (template in `files/`, documented in
@@ -63,20 +64,21 @@ They walk `Get-ChildItem -Directory -Filter "DiGi.*"` under the workspace root (
 - **`Deploy.ps1`** builds (unless `-SkipBuild`; a failed build copies nothing), syncs `bin` closures to
   `SOFTWARE_DIRECTORY`, purges `logs` from destinations unless `-RemoveLogs:$false`. Opt-ins:
   `INCLUDE_YEAR_BUILT_PREDICTION_EXTENSION` (`Coding - YOLO.md` §5), `INCLUDE_LAYA_MODELS` (`Coding - Laya.md` §5).
+- **DiGi Node** has its scripts in `DiGi.Node/Scripts` (index: its `README.md`); the `*Node*` scripts below are there.
 - **`PublishNode.ps1`** publishes DiGi Node self-contained into `DiGi.Node.UI\publish` (never into `bin`); run it before the
   facts of `DiGi.Node.UI.xUnit` that start the shipped worker, and again after a change to the worker, the tray or
   `DiGi.Node.Runtime`. `PackNode.ps1` packs it into `releases\stable`; `PackNode.ps1 -Trial` leaves a build with a trial key
   in `publish`, so publish again after it. `NewNodeReleaseKey.ps1` and `SignNodeRelease.ps1` are the owner's to run: never
   run them with a release key, and never ask for a passphrase.
-- **`DiGi.WebAPI.WindowsService/Scripts/UpdateWebAPIService.ps1`** runs on the server and installs the service from the software directory, only when every
-  file matches `DiGi.WebAPI.WindowsService.sha256`. `extensions\node\Node.json` and `NodeAdmin.json` belong to the
+- **`DiGi.WebAPI.WindowsService/Scripts/UpdateWebAPIService.ps1`** runs on the server and installs the service from the
+  software directory, only when every file matches `DiGi.WebAPI.WindowsService.sha256`. `extensions\node\Node.json` and `NodeAdmin.json` belong to the
   server: `Deploy.ps1` ships only `*.default.json`, and nothing overwrites them (DiGi.Node D98).
 - **`PublishNodeRelease.ps1`** copies a signed DiGi Node release, on the server and for `Deploy.ps1 -NodeRelease`: it
   checks every file first and copies `release.json` last, because Nextcloud keeps no order.
 - **`PublishNodePackage.ps1`** builds and packs a DiGi Node package from a project and its `NodePackage.json`;
   `CheckNodePackage.ps1` refuses it when an assembly is missing or belongs to ASP.NET Core or Windows Desktop.
 - **`SignNodePackage.ps1`** (only the owner, with a release key) and **`UploadNodePackage.ps1`** publish the package. The
-  operator key is in `user files/Node_WebAPI.conf` (`HostUri`, `Key`) and goes to that host only.
+  operator key is in `DiGi.Maintenance/user files/Node_WebAPI.conf` (`HostUri`, `Key`) and goes to that host only.
 - **`SyncDirectory.ps1`** clears each destination's top level (so a nested destination is wiped by its parent's sync) but
   keeps top-level `*.conf`; `runtimes`, satellite resource folders and any top-level folder mirroring a subfolder of the
   source's `files`/`user files` are runtime assets that travel with `bin`. `-ExcludeDirectory`/`-ExcludeFile` keep run
@@ -168,7 +170,7 @@ optional: a repository without such scripts has none.
    row says when only the owner may run it. Example: `DiGi.Laya/Scripts/README.md`. The repositories are public: no key, password or server address in either.
 2. Agents reach it through the rule that leads to the repository guidelines (`Maintenance - AI Guidelines Propagation.md`
    §5): for every repository in scope, open that index too when it exists. Nothing is registered per repository.
-3. A product of several repositories keeps its scripts once, in the repository that holds its guidelines; the
+3. A product of several repositories keeps its scripts once, in the repository that holds its guidelines (`DiGi.Node`, also for `DiGi.Node.UI`); the
    `Scripts/README.md` of the others only points there.
 4. §1, §2, §5 and §6 apply. The folder is as deep as this one, so `"$PSScriptRoot\..\.."` is still the workspace root. Call
    a shared script by its path (`"$PSScriptRoot\..\..\DiGi.Maintenance\Scripts\CheckHostDependencies.ps1"`), never copy it.
