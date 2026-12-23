@@ -1,5 +1,5 @@
 ---
-name: xml-documentation
+name: coding-xml-documentation
 description: "Use when reading a public API (documentation/API before .cs) or writing XML doc comments - every public member, params in signature order, one summary."
 ---
 

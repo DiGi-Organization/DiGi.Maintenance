@@ -26,4 +26,4 @@ do not read build or test logs, and do not re-read the changed files to check ru
 Report: the three results in one line each. What the scripts do not check and stays yours: explicit types and
 naming by type, XML documentation on every new public member, a `SerializationCheck` fact plus a direct
 copy-constructor assertion for a serializable type (`Coding - General.md`, `Coding - Serialization.md`,
-`XML Documentation.md` - read the Checklist of the one that applies).
+`Coding - XML Documentation.md` - read the Checklist of the one that applies).

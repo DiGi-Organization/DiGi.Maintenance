@@ -51,7 +51,7 @@ For a rewrite, port or second engine the acceptance is a comparison, and the sha
   without asserting when absent. Put the sample size there too and assert a percentile only above a stated minimum count.
 
 ## 4. Publishing figures — the wiki `Benchmark.md` page
-Location `DiGi/wiki/<repo>.wiki/Benchmark.md`, linked from `Home.md` (workflow: `GitHub Wiki.md`). Every number comes
+Location `DiGi/wiki/<repo>.wiki/Benchmark.md`, linked from `Home.md` (workflow: `GitHub - Wiki.md`). Every number comes
 from a committed `[Fact]` in `<repo>.xUnit`, measured per §2 — never hand-typed.
 1. `# Benchmark` + a short summary pointing at the facts.
 2. `## Test machine spec` — two-column table from the actual machine (`Get-CimInstance`, `dotnet --version`): CPU (with

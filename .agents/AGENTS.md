@@ -48,11 +48,9 @@ A skill opens with its **Checklist**; read only the `guideline.md` section a lin
 - **coding-gis-administrative-data:** Use when touching administrative_areal_2d, building_2d or anything keyed by a county code or id - a code is not a key (406 parts, 380 counties), fallbackByReference, Subdivision layer.
 - **coding-postgresql:** Use when writing Npgsql/PostgreSQL code - NULLS NOT DISTINCT keys, batching, forwarded timeouts and tokens, partition pruning, whitelisted identifiers, *_Test.conf databases.
 - **coding-postgresql-distributed-queue-processing:** Use when designing or maintaining a PostgreSQL claim/acknowledge update queue - SKIP LOCKED, attempts and poison rows, lease vs batch time, observation vs coverage.
+- **coding-xml-documentation:** Use when reading a public API (documentation/API before .cs) or writing XML doc comments - every public member, params in signature order, one summary.
 
-### Documentation
-- **xml-documentation:** Use when reading a public API (documentation/API before .cs) or writing XML doc comments - every public member, params in signature order, one summary.
-
-### GitHub & Wiki
+### GitHub
 - **github-branches-and-commits:** Use before the first edit and every commit - commit on the active version branch (no branch, worktree or PR unless asked), pre-commit sweep, push and release only when asked.
 - **github-issues:** Use when creating, commenting on, filtering or closing GitHub issues - --body-file encoding, mandatory labels and assignee ZiolkowskiJakub, verified premises, FilterIssues/IssueContext/IssueWrite.ps1, blocked_by.
 - **github-labels:** Use when applying or syncing GitHub labels or choosing an issue's 'ai: *' tier - the 21-label taxonomy, tier criteria, SyncLabelsAllRepos.ps1.

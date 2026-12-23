@@ -21,7 +21,7 @@ Every repository lives in the folder named after its owner, directly under the G
 |---|---|---|
 | `DiGi\` | [DiGi-Organization](https://github.com/DiGi-Organization) | every `DiGi.*` library + the workspace files below |
 | `DiGi\templates\` | DiGi-Organization | `DiGi.Template`, `DiGi.WebAPI.GLTF.Template` |
-| `DiGi\wiki\` | DiGi-Organization | `<repo>.wiki` clones (on demand, `GitHub Wiki.md`) |
+| `DiGi\wiki\` | DiGi-Organization | `<repo>.wiki` clones (on demand, `GitHub - Wiki.md`) |
 | `DigiProject\` | [DigiProject-Organization](https://github.com/DigiProject-Organization) | client projects: `bodyplan`, `Uponor`, `TimGreatrexArchitect`, `EtexGroup` |
 | `ZiolkowskiJakub\` | [ZiolkowskiJakub](https://github.com/ZiolkowskiJakub) | personal repositories worked on locally |
 | `SAM-BIM\` | [SAM-BIM](https://github.com/SAM-BIM) | SAM repositories (managed separately) |

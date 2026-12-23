@@ -25,3 +25,8 @@ verification step read: a non-generic `description:` (`Use for tasks related
 to` = missing or misspelled `$descriptions` key); the source check was "the five targets carry it".
 The first four lists now come from `Guidelines.json` (the README block is still hand-written and only checked for
 coverage).
+
+## §1.1 - Two names without a category separator (2026-12-23)
+`XML Documentation.md` (skill `xml-documentation`) became `Coding - XML Documentation.md` and `GitHub Wiki.md` became
+`GitHub - Wiki.md` (skill name unchanged). The allowance for a bare `Category.md` and the category `Documentation` were
+retired with them. Older issues, plans and reviews cite the former names.
