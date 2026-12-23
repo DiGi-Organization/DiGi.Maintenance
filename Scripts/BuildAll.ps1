@@ -65,7 +65,7 @@ $solutionOrder = @(
 	"DiGi.GLTF\DiGi.GLTF.slnx",
 	"DiGi.WebAPI\DiGi.WebAPI.slnx",
 	# DiGi.Node.PostgreSQL reaches DiGi.PostgreSQL and DiGi.Serilog by HintPath and DiGi.Node.WebAPI reaches
-	# DiGi.WebAPI, and DiGi.User.WebAPI will reach DiGi.Node (DiGi.User.WebAPI#11).
+	# DiGi.WebAPI, and DiGi.User.WebAPI reaches DiGi.Node (DiGi.User.WebAPI#11).
 	"DiGi.Node\DiGi.Node.slnx",
 	"DiGi.GLTF.WebAPI\DiGi.GLTF.WebAPI.slnx",
 	"DiGi.Harness\DiGi.Harness.slnx",
