@@ -46,6 +46,10 @@
 .PARAMETER SoftwareDirectory
     Used instead of SOFTWARE_DIRECTORY of 'user files/Directories.conf': for a trial in another folder.
 
+.PARAMETER NodeRelease
+    Copies only the signed release of DiGi Node, from DiGi.Node.UI\releases\stable to SOFTWARE_DIRECTORY\DiGi.Node.Releases.
+    Nothing is built and nothing else is synchronized. On the server PublishNodeRelease.ps1 takes it from there.
+
 .PARAMETER RemoveLogs
     If true (default), removes 'logs' directories and *.log files from directories copied to the software directory after synchronization.
 #>
@@ -54,7 +58,8 @@ param (
     [string]$VsMsbuildPath = "",
     [switch]$SkipBuild,                      # Deploy the bin folders as last built
     $RemoveLogs = $true,
-    [string]$SoftwareDirectory = ""          # Instead of SOFTWARE_DIRECTORY of Directories.conf
+    [string]$SoftwareDirectory = "",         # Instead of SOFTWARE_DIRECTORY of Directories.conf
+    [switch]$NodeRelease                     # Only the signed release of DiGi Node
 )
 
 if ($RemoveLogs -is [string]) {
@@ -69,7 +74,7 @@ $baseDir = (Resolve-Path "$PSScriptRoot\..\..").Path
 # --- Build ---
 # CheckDependencies is not passed on purpose: BuildAll.ps1 would audit the host before the WebAPI extensions are
 # synchronized into its bin\extensions folders below, i.e. a stale probing set.
-if (-not $SkipBuild) {
+if (-not $SkipBuild -and -not $NodeRelease) {
     $buildScript = Join-Path $PSScriptRoot "BuildAll.ps1"
     if (-not (Test-Path $buildScript)) {
         Write-Host "'$buildScript' not found." -ForegroundColor Red
@@ -125,6 +130,26 @@ if (Test-Path $confPath) {
 
 if (-not [string]::IsNullOrWhiteSpace($SoftwareDirectory)) {
     $softwareDir = $SoftwareDirectory
+}
+
+# The release of DiGi Node, alone: publishing one must not carry a newer service along.
+if ($NodeRelease) {
+    if ([string]::IsNullOrWhiteSpace($softwareDir)) {
+        Write-Host "SOFTWARE_DIRECTORY is not set." -ForegroundColor Red
+        exit 2
+    }
+
+    $path_Scripts = "$softwareDir\Scripts"
+    $releasesDir = "$softwareDir\DiGi.Node.Releases"
+    New-Item -ItemType Directory -Path $path_Scripts, $releasesDir -Force | Out-Null
+    & (Join-Path $PSScriptRoot "PublishNodeRelease.ps1") -Source "$baseDir\DiGi.Node.UI\releases\stable" -Destination $releasesDir
+    if ($LASTEXITCODE -ne 0) {
+        exit $LASTEXITCODE
+    }
+
+    Copy-Item -Path (Join-Path $PSScriptRoot "PublishNodeRelease.ps1") -Destination $path_Scripts -Force
+    Write-Host "When the folder is synchronized, run Scripts\PublishNodeRelease.ps1 on the server." -ForegroundColor Cyan
+    exit 0
 }
 
 # Define local synchronizations (always run, independent of Software output directory)

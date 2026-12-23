@@ -69,6 +69,8 @@ They walk `Get-ChildItem -Directory -Filter "DiGi.*"` under the workspace root (
 - **`UpdateWebAPIService.ps1`** runs on the server and installs the service from the software directory, only when every
   file matches `DiGi.WebAPI.WindowsService.sha256`. `extensions\node\Node.json` and `NodeAdmin.json` belong to the
   server: `Deploy.ps1` ships only `*.default.json`, and nothing overwrites them (DiGi.Node D98).
+- **`PublishNodeRelease.ps1`** copies a signed DiGi Node release, on the server and for `Deploy.ps1 -NodeRelease`: it
+  checks every file first and copies `release.json` last, because Nextcloud keeps no order.
 - **`SyncDirectory.ps1`** clears each destination's top level (so a nested destination is wiped by its parent's sync) but
   keeps top-level `*.conf`; `runtimes`, satellite resource folders and any top-level folder mirroring a subfolder of the
   source's `files`/`user files` are runtime assets that travel with `bin`. `-ExcludeDirectory`/`-ExcludeFile` keep run

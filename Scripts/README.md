@@ -177,6 +177,17 @@ PowerShell -ExecutionPolicy Bypass -File ".\Deploy.ps1" -SkipBuild -SoftwareDire
 ```
 The settings of DiGi Node (`extensions\node\Node.json`, `NodeAdmin.json`) never reach the software directory: they belong to the server. It gets the committed files as `*.default.json`, the script `Scripts\UpdateWebAPIService.ps1`, and `DiGi.WebAPI.WindowsService.sha256`, the list of the service's files. When a file or an extension did not arrive whole, no list is written.
 
+### Publish a Release of DiGi Node
+`Deploy.ps1 -NodeRelease` copies only the signed release from `DiGi.Node.UI\releases\stable` to `SOFTWARE_DIRECTORY\DiGi.Node.Releases`; it builds nothing and synchronizes nothing else. `PublishNodeRelease.ps1` then runs **on the server** and copies it into `ReleasesDirectory` of the service's `Node.json`. Both check size and SHA-256 of the installer and of every package of the version first, copy only files the release names, and copy `release.json` last. Refused are an incomplete folder, a trial, an older version, and other content for a published package.
+```powershell
+# Build computer
+pwsh -NoProfile -ExecutionPolicy Bypass -File ".\Deploy.ps1" -NodeRelease
+
+# Server: check, then publish
+powershell -NoProfile -ExecutionPolicy Bypass -File ".\PublishNodeRelease.ps1" -Preview
+powershell -NoProfile -ExecutionPolicy Bypass -File ".\PublishNodeRelease.ps1"
+```
+
 ### Update the Web API Service on a Server
 `UpdateWebAPIService.ps1` runs **on the server**, as administrator, in Windows PowerShell 5.1 or PowerShell 7, from the `Scripts` folder of the synchronized software directory. It refuses a folder that does not match its list (synchronization not finished), stops the service, copies new and changed files, removes old program files, starts the service and checks that it answers. `Node.json`, `NodeAdmin.json`, logs, data and folders that exist only on the server stay; every other settings file in the deployed folder (`*.conf`, `appsettings.json`) replaces the one of the server and is named in the output.
 ```powershell
