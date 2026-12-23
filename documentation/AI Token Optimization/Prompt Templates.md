@@ -43,7 +43,7 @@ Done: three constructors, [JsonInclude] readonly fields; one fact with Serializa
 ### XML documentation pass
 ```text
 Task: document the public members of <file or namespace> in <Repo>. Touch /// comments only.
-Read: "XML Documentation.md" (short, read whole).
+Read: "Coding - XML Documentation.md" (short, read whole).
 Input: GetApi.ps1 -Assembly "<Assembly>" -Match "<Namespace>\." lists the members and their current summaries.
 Done: every public member has <summary>, <param> in signature order, <returns>; build has no CS1573.
 ```

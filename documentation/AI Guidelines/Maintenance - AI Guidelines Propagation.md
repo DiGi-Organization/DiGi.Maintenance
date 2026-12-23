@@ -18,10 +18,11 @@ Read this first; open a section only when its line applies to the change.
 - A guideline that concerns one repository only lives in that repository, with its own hand-written index (§5).
 
 ## 1. Authoring
-1. **One file per task trigger**, `Category - Topic.md` (or `Category.md`). Split task-specific bulk out of a frequently
+1. **One file per task trigger**, `Category - Topic.md`, always with ` - ` after the category: one of `categories` in
+   `Guidelines.json` (`Coding`, `GitHub`, `Maintenance`). Split task-specific bulk out of a frequently
    loaded file, merge small files that are always loaded together. The skill name is derived by `UpdateAgents.ps1`: lower
-   case, ` - ` and spaces → `-` (`Coding - WebAPI GLTF.md` → `coding-webapi-gltf`, `XML Documentation.md` →
-   `xml-documentation`). `README.md` is the index and never a skill.
+   case, ` - ` and spaces → `-` (`Coding - WebAPI GLTF.md` → `coding-webapi-gltf`, `GitHub - Wiki.md` →
+   `github-wiki`). `README.md` is the index and never a skill.
 2. **Stable anchors:** code comments across the workspace cite guidelines as `File.md §n` (grep the workspace before
    renaming a file or renumbering a section). Moving a section leaves a one-line pointer under the old number.
 3. Relative paths only — never `C:\Users\...`; cross-repository paths are workspace-relative and say so.
@@ -117,6 +118,7 @@ A guideline that concerns **one repository only** (or a product with one main re
    registered per repository, so a new folder needs no change in `DiGi.Maintenance`.
 3. They apply **in addition to** the workspace guidelines and never restate them; a workspace guideline that names one says which repository holds it. A deliberate exception names the
    workspace guideline and section it departs from.
-4. §1 applies to them. §2–§4 do not: no `Guidelines.json` entry, no generated skill, no regeneration; commit them in their
+4. §1 applies to them, the file name included. The categories are the same, and none repeats the repository name
+   (`Maintenance - Release Keys.md` in `DiGi.Node`). §2–§4 do not: no `Guidelines.json` entry, no generated skill, no regeneration; commit them in their
    own repository. Links inside the repository are relative, links to another repository are GitHub URLs.
 5. Which repositories have one: `Get-ChildItem "DiGi.*\documentation\AI Guidelines\README.md"` from the workspace root.

@@ -975,7 +975,7 @@ $PwshExe = (Get-Process -Id $PID).Path
 # Code = C# output gated by the build; Rules = CheckGuidelineRules.ps1 on the target's repository.
 $DraftKinds = [ordered]@{
     test   = @{ Guidelines = @('Coding - General.md', 'Coding - Automatic Tests.md'); Code = $true; Rules = $true }
-    xmldoc = @{ Guidelines = @('XML Documentation.md'); Code = $true; Rules = $true }
+    xmldoc = @{ Guidelines = @('Coding - XML Documentation.md'); Code = $true; Rules = $true }
     code   = @{ Guidelines = @('Coding - General.md'); Code = $true; Rules = $true }
     text   = @{ Guidelines = @(); Code = $false; Rules = $false }
 }

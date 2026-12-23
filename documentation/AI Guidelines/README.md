@@ -38,13 +38,9 @@ Files are **read on demand**, one per task; each becomes a generated skill. Main
 | [Coding - GIS Administrative Data.md](Coding%20-%20GIS%20Administrative%20Data.md) | Touching administrative_areal_2d, building_2d or anything keyed by a county code or id - a code is not a key (406 parts, 380 counties), fallbackByReference, Subdivision layer. |
 | [Coding - PostgreSQL.md](Coding%20-%20PostgreSQL.md) | Writing Npgsql/PostgreSQL code - NULLS NOT DISTINCT keys, batching, forwarded timeouts and tokens, partition pruning, whitelisted identifiers, *_Test.conf databases. |
 | [Coding - PostgreSQL Distributed Queue Processing.md](Coding%20-%20PostgreSQL%20Distributed%20Queue%20Processing.md) | Designing or maintaining a PostgreSQL claim/acknowledge update queue - SKIP LOCKED, attempts and poison rows, lease vs batch time, observation vs coverage. |
+| [Coding - XML Documentation.md](Coding%20-%20XML%20Documentation.md) | Reading a public API (documentation/API before .cs) or writing XML doc comments - every public member, params in signature order, one summary. |
 
-## Documentation
-| File | Read when |
-|------|-----------|
-| [XML Documentation.md](XML%20Documentation.md) | Reading a public API (documentation/API before .cs) or writing XML doc comments - every public member, params in signature order, one summary. |
-
-## GitHub & Wiki
+## GitHub
 | File | Read when |
 |------|-----------|
 | [GitHub - Branches and Commits.md](GitHub%20-%20Branches%20and%20Commits.md) | Before the first edit and every commit - commit on the active version branch (no branch, worktree or PR unless asked), pre-commit sweep, push and release only when asked. |
@@ -52,7 +48,7 @@ Files are **read on demand**, one per task; each becomes a generated skill. Main
 | [GitHub - Labels.md](GitHub%20-%20Labels.md) | Applying or syncing GitHub labels or choosing an issue's 'ai: *' tier - the 21-label taxonomy, tier criteria, SyncLabelsAllRepos.ps1. |
 | [GitHub - Sub-Issues.md](GitHub%20-%20Sub-Issues.md) | Splitting a feature into sub-issues - a tracking issue plus one self-contained sub-issue per repository, sibling order as blocked_by. |
 | [GitHub - Workspace Setup.md](GitHub%20-%20Workspace%20Setup.md) | Setting up a machine or changing the folder layout - one folder per owner, SetupWorkspace.ps1, restoring user files, AI-app root files, WIKI_SYNC_PAT. |
-| [GitHub Wiki.md](GitHub%20Wiki.md) | Editing a GitHub wiki page or Home.md - clones under DiGi/wiki, generated API pages never hand-edited, every page linked from Home, SyncWiki.ps1. |
+| [GitHub - Wiki.md](GitHub%20-%20Wiki.md) | Editing a GitHub wiki page or Home.md - clones under DiGi/wiki, generated API pages never hand-edited, every page linked from Home, SyncWiki.ps1. |
 
 ## Maintenance
 | File | Read when |
