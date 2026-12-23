@@ -50,19 +50,19 @@ $solutionOrder = @(
 	"DiGi.Weather\DiGi.Weather.slnx",
 	"DiGi.EPW\DiGi.EPW.slnx",
 	"DiGi.GML\DiGi.GML.slnx",
-	"DiGi.OSM\DiGi.OSM.slnx",
 	"DiGi.YOLO\DiGi.YOLO.slnx",
 	"DiGi.YOLO.ONNX\DiGi.YOLO.ONNX.slnx",
 	"DiGi.VoTT\DiGi.VoTT.slnx",
 	"DiGi.GitHub\DiGi.GitHub.slnx",
 	"DiGi.PostgreSQL\DiGi.PostgreSQL.slnx",
+	# DiGi.User.PostgreSQL reaches DiGi.Serilog by HintPath.
+	"DiGi.Serilog\DiGi.Serilog.slnx",
 	"DiGi.User.PostgreSQL\DiGi.User.PostgreSQL.slnx",
 	"DiGi.Geometry\DiGi.Geometry.slnx",
 	"DiGi.Geometry.Random\DiGi.Geometry.Random.slnx",
 	"DiGi.Geometry.Visual\DiGi.Geometry.Visual.slnx",
 	"DiGi.Geometry.PointCloud\DiGi.Geometry.PointCloud.slnx",
 	"DiGi.GLTF\DiGi.GLTF.slnx",
-	"DiGi.Serilog\DiGi.Serilog.slnx",
 	"DiGi.WebAPI\DiGi.WebAPI.slnx",
 	# DiGi.Node.PostgreSQL reaches DiGi.PostgreSQL and DiGi.Serilog by HintPath and DiGi.Node.WebAPI reaches
 	# DiGi.WebAPI, and DiGi.User.WebAPI will reach DiGi.Node (DiGi.User.WebAPI#11).
@@ -99,12 +99,16 @@ $solutionOrder = @(
 	"DiGi.GIS\DiGi.GIS.slnx",
 	"DiGi.GIS.Emgu.CV\DiGi.GIS.Emgu.CV.slnx",
 	"DiGi.GIS.IO\DiGi.GIS.IO.slnx",
+	# DiGi.OSM reaches DiGi.Geometry and DiGi.GIS.IO by HintPath.
+	"DiGi.OSM\DiGi.OSM.slnx",
 	"DiGi.GIS.Analytical\DiGi.GIS.Analytical.slnx",
 	"DiGi.GIS.PostgreSQL\DiGi.GIS.PostgreSQL.slnx",
 	"DiGi.GIS.SQLite\DiGi.GIS.SQLite.slnx",
 	"DiGi.GIS.WebAPI\DiGi.GIS.WebAPI.slnx",
 	"DiGi.GIS.ML\DiGi.GIS.ML.slnx",
 	"DiGi.GIS.YOLO\DiGi.GIS.YOLO.slnx",
+	# The facts in DiGi.GIS.YOLO.UI.slnx reach DiGi.GIS.UI by HintPath.
+	"DiGi.GIS.UI\DiGi.GIS.UI.slnx",
 	# DiGi.GIS.PostgreSQL.UI reaches DiGi.GIS.YOLO.UI by HintPath - for its Year Built prediction options class,
 	# its exit codes and its progress reader - so the extension must be built before the UI hosts that reference
 	# it. It cannot be a ProjectReference: DiGi.GIS.PostgreSQL.UI publishes self-contained and single-file and
@@ -116,7 +120,6 @@ $solutionOrder = @(
 	"DiGi.Communication.WebAPI\DiGi.Communication.WebAPI.slnx",
 	"DiGi.SAM\DiGi.SAM.slnx",
 	"DiGi.Tas\DiGi.Tas.slnx",
-	"DiGi.GIS.UI\DiGi.GIS.UI.slnx",
 	"DiGi.GIS.PostgreSQL.UI\DiGi.GIS.PostgreSQL.UI.slnx",
 	"DiGi.GIS.WebAPI.UI\DiGi.GIS.WebAPI.UI.slnx",
 	"DiGi.WebAPI.UI\DiGi.WebAPI.UI.slnx",
