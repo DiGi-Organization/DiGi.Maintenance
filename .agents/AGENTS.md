@@ -9,7 +9,7 @@
 
 Always:
 - **Repository guidelines:** for every repository in scope also open `<Repository>/documentation/AI Guidelines/README.md`
-  when it exists; its rules apply in addition to the skills below.
+  when it exists; its rules apply in addition to the skills below. Its own scripts: `<Repository>/Scripts/README.md`.
 - The C# codebase is many **separate** projects, not one solution.
 - **API docs before source:** `documentation/API/<AssemblyName>/<Namespace>.md` holds every public signature and
   `<summary>` (rebuild to refresh); look a member up with `GetApi.ps1`, never read a page whole; open `.cs` only to edit
@@ -59,7 +59,7 @@ A skill opens with its **Checklist**; read only the `guideline.md` section a lin
 - **github-wiki:** Use when editing a GitHub wiki page or Home.md - clones under DiGi/wiki, generated API pages never hand-edited, every page linked from Home, SyncWiki.ps1.
 
 ### Maintenance
-- **maintenance-scripts:** Use when running or writing DiGi.Maintenance scripts or scripted edits - context scripts first, conf keys, *AllRepos sweeps and the -NoCommit trap, BuildAll order, line endings.
+- **maintenance-scripts:** Use when running or writing maintenance scripts (DiGi.Maintenance or a repository's own Scripts) or scripted edits - context scripts first, conf keys, *AllRepos sweeps and the -NoCommit trap, BuildAll order, line endings.
 - **maintenance-local-model-server:** Use when delegating to a local LM Studio model, drafting one file behind a build gate or sizing a sub-agent task - draft and ledger, client limit under server context, one slot, thinking budget.
 - **maintenance-ai-guidelines-propagation:** Use when adding, splitting, renaming or removing an AI Guideline or regenerating .agents/skills - Guidelines.json, checklist-first layout, Evidence files, UpdateAgents.ps1.
 <!-- guidelines:end -->
