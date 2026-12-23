@@ -76,8 +76,8 @@
     {
       "file": "Coding - Laya.md",
       "category": "Coding",
-      "description": "Use when working on the Laya decision model - DirectorySHA256 checkpoint identity, fine-tune and calibrate, LAYA_MODELS_DIRECTORY, DeployLaya.ps1, host venv.",
-      "route": "Laya model — checkpoint SHA-256, fine-tune + calibrate, `LAYA_MODELS_DIRECTORY`/`DeployLaya.ps1`, host venv"
+      "description": "Use when working on the Laya decision model - DirectorySHA256 checkpoint identity, fine-tune and calibrate, LAYA_MODELS_DIRECTORY, DiGi.Laya/Scripts/DeployLaya.ps1, host venv.",
+      "route": "Laya model — checkpoint SHA-256, fine-tune + calibrate, `LAYA_MODELS_DIRECTORY`/`DiGi.Laya/Scripts/DeployLaya.ps1`, host venv"
     },
     {
       "file": "Coding - WebAPI GLTF.md",

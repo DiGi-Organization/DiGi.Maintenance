@@ -35,7 +35,7 @@ Key=value files, git-ignored, templates in `files/`. A missing key behaves one o
 
 | File | Keys | Used by |
 |---|---|---|
-| `Directories.conf` | `SOFTWARE_DIRECTORY`, `USER_FILES_BACKUP_DIRECTORY`, `GLOBAL_AGENTS_FILE`, `INCLUDE_YEAR_BUILT_PREDICTION_EXTENSION`, `INCLUDE_LAYA_MODELS`, `LAYA_MODELS_DIRECTORY` | `Deploy.ps1`, `CopyUserFiles.ps1`, `UpdateAgents.ps1`, `DeployLaya.ps1` |
+| `Directories.conf` | `SOFTWARE_DIRECTORY`, `USER_FILES_BACKUP_DIRECTORY`, `GLOBAL_AGENTS_FILE`, `INCLUDE_YEAR_BUILT_PREDICTION_EXTENSION`, `INCLUDE_LAYA_MODELS`, `LAYA_MODELS_DIRECTORY` | `Deploy.ps1`, `CopyUserFiles.ps1`, `UpdateAgents.ps1`, `DiGi.Laya/Scripts/DeployLaya.ps1` |
 | `WebAPI_Diagnostics.conf` | diagnostic key | `InvestigateServer.ps1` (`-Key` overrides) |
 | `LocalModelServer.conf` | `LMS_BASE`, `LMS_MODEL`, `LMS_CPU_THREADS`, `LMS_CLIENT_PROMPT_BUDGET`, `LMS_OUTPUT_RESERVE`, `LMS_OVERHEAD`, `LMS_SESSION_ROOT` (an environment variable of the same name overrides; all optional) | `LocalModelServer.ps1` (`Maintenance - Local Model Server.md`) |
 
@@ -68,7 +68,7 @@ They walk `Get-ChildItem -Directory -Filter "DiGi.*"` under the workspace root (
   `DiGi.Node.Runtime`. `PackNode.ps1` packs it into `releases\stable`; `PackNode.ps1 -Trial` leaves a build with a trial key
   in `publish`, so publish again after it. `NewNodeReleaseKey.ps1` and `SignNodeRelease.ps1` are the owner's to run: never
   run them with a release key, and never ask for a passphrase.
-- **`UpdateWebAPIService.ps1`** runs on the server and installs the service from the software directory, only when every
+- **`DiGi.WebAPI.WindowsService/Scripts/UpdateWebAPIService.ps1`** runs on the server and installs the service from the software directory, only when every
   file matches `DiGi.WebAPI.WindowsService.sha256`. `extensions\node\Node.json` and `NodeAdmin.json` belong to the
   server: `Deploy.ps1` ships only `*.default.json`, and nothing overwrites them (DiGi.Node D98).
 - **`PublishNodeRelease.ps1`** copies a signed DiGi Node release, on the server and for `Deploy.ps1 -NodeRelease`: it
@@ -95,7 +95,7 @@ They walk `Get-ChildItem -Directory -Filter "DiGi.*"` under the workspace root (
    by configuration.
 4. Load a conf with a small key=value loop (trim, skip `#`/blank, split on the first `=`); a parameter overrides it;
    required → fail, optional → skip (§2).
-5. Idempotent re-runs (`InstallPythonEnvironment.ps1`, `DeployLaya.ps1` skip unchanged work).
+5. Idempotent re-runs (`InstallPythonEnvironment.ps1` and `DeployLaya.ps1` of `DiGi.Laya/Scripts` skip unchanged work).
 6. Document the invocation in the `Scripts/README.md` beside it in the same change (which folder: §8); a rule agents must
    follow also gets a guideline
    (`Maintenance - AI Guidelines Propagation.md`).
@@ -165,7 +165,7 @@ decides, not who calls it: `Deploy.ps1` or a consumer may call the script of ano
 optional: a repository without such scripts has none.
 1. The folder holds `README.md`, the hand-written index (a `Script | Run when` table, then the exact invocations), and the
    scripts. **A script the index does not list is not found**, because agents are sent to the index, not to the folder. The
-   row says when only the owner may run it. The repositories are public: no key, password or server address in either.
+   row says when only the owner may run it. Example: `DiGi.Laya/Scripts/README.md`. The repositories are public: no key, password or server address in either.
 2. Agents reach it through the rule that leads to the repository guidelines (`Maintenance - AI Guidelines Propagation.md`
    §5): for every repository in scope, open that index too when it exists. Nothing is registered per repository.
 3. A product of several repositories keeps its scripts once, in the repository that holds its guidelines; the
