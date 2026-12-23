@@ -4,7 +4,11 @@
 > **Portability Rule:** all markdown files use **relative paths**; never an absolute machine path (`C:\Users\...`).
 
 Entry points: `DiGi/CLAUDE.md` (Claude Code) and `.agents/AGENTS.md` (other agents) carry the always-apply rules and route
-here. Files are **read on demand**, one per task; each becomes a generated skill. Maintaining this folder:
+here. **Repository guidelines:** for every repository in scope of the task (the one an issue belongs to and each one the
+change touches) also open `<Repository>/documentation/AI Guidelines/README.md` (relative to the workspace root), when it
+exists. It is an index like this one, for rules of that repository only, and they apply **in addition to** these.
+
+Files are **read on demand**, one per task; each becomes a generated skill. Maintaining this folder:
 [Maintenance - AI Guidelines Propagation.md](Maintenance%20-%20AI%20Guidelines%20Propagation.md).
 
 <!-- guidelines:begin -->

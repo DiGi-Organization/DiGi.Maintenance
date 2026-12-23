@@ -15,6 +15,7 @@ Read this first; open a section only when its line applies to the change.
 - New, renamed or removed file: `Guidelines.json` entry (`description` = `Use when …`, one line; `route`) and the hand-written targets — never edit a generated block (§2).
 - Every description is paid by every session: task first, a few traps, no tail (§2).
 - Publishing an edited (not added, renamed or removed) guideline: `PublishGuidelines.ps1` runs §3–§4 in one go (`-WhatIf` first, `-Push` on request). By hand: regenerate once; neither script pushes (§3). Verify and measure (§4).
+- A guideline that concerns one repository only lives in that repository, with its own hand-written index (§5).
 
 ## 1. Authoring
 1. **One file per task trigger**, `Category - Topic.md` (or `Category.md`). Split task-specific bulk out of a frequently
@@ -103,3 +104,19 @@ configured. Neither script pushes. The generated blocks of the three source file
    `guideline.md` beside it.
 3. After a committing run: `git -C <repo> status --porcelain .agents` clean in every repository, nothing unrelated staged.
 4. `MeasureAgentContext.ps1`: the always-loaded totals did not grow without a reason.
+
+## 5. Repository guidelines
+A guideline that concerns **one repository only** (or a product with one main repository) lives in
+`<Repository>/documentation/AI Guidelines/`; a rule that a second, unrelated repository needs belongs in
+`DiGi.Maintenance`. The folder is optional: a repository without such guidelines has none.
+1. The folder holds `README.md`, the hand-written index (a `File | Read when` table), and the guideline files. **A file
+   the index does not list is not found**, because agents are sent to the index, not to the folder. Example:
+   `DiGi.Node/documentation/AI Guidelines/README.md`.
+2. Agents reach it through one rule, stated in the `README.md` of this folder, `DiGi/CLAUDE.md`, `.agents/AGENTS.md` and
+   `files/README - Coding Guidelines.md`: for every repository in scope, open that index too when it exists. Nothing is
+   registered per repository, so a new folder needs no change in `DiGi.Maintenance`.
+3. They apply **in addition to** the workspace guidelines and never restate them. A deliberate exception names the
+   workspace guideline and section it departs from.
+4. §1 applies to them. §2–§4 do not: no `Guidelines.json` entry, no generated skill, no regeneration; commit them in their
+   own repository. Links inside the repository are relative, links to another repository are GitHub URLs.
+5. Which repositories have one: `Get-ChildItem "DiGi.*\documentation\AI Guidelines\README.md"` from the workspace root.
