@@ -175,6 +175,8 @@ merge the version branch into `main`, bump the patch (`0.8.2` → `0.8.3`), bran
 ### 9. Full guideline set
 Canonical, task-specific guidelines live in `DiGi.Maintenance/documentation/AI Guidelines/` (relative to the workspace
 root) and are mirrored per repository as skills under `.agents/skills/<skill-name>/SKILL.md`.
+A repository may have guidelines of its own in `<Repository>/documentation/AI Guidelines/README.md`; read that index too for
+every repository in scope, when it exists.
 
 | Guideline | Read it when |
 |---|---|
