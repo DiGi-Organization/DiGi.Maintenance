@@ -197,6 +197,20 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ".\PublishNodeRelease.ps1"
 pwsh -NoProfile -ExecutionPolicy Bypass -File ".\PublishNodePackage.ps1" -Project "..\..\DiGi.Node.UI\DiGi.Node.Canary\DiGi.Node.Canary.csproj"
 ```
 
+### Sign and Upload a Package of DiGi Node
+`SignNodePackage.ps1` is run by the owner with the release key connected. It signs the exact bytes of `manifest.json`, checks the result as a server and a node do, and writes `<package>.signature.json` beside the package. Remove the drive afterwards. `UploadNodePackage.ps1` checks both again, sends them to `POST node/admin/packages`, and never prints the operator key. The same package again is no error; the same version with other content is (409).
+
+The operator key is in `user files/Node_WebAPI.conf`, for one server; `-HostUri` has to name the same one:
+```
+HostUri=https://api.example.com
+Key=<Key of extensions\node\NodeAdmin.json on that server>
+```
+On the server, `NodeAdmin.json` needs `"Enabled": true`, this `Key`, and the public halves of the release keys in `ReleaseKeys` (`KeyId` and `PublicKey`).
+```powershell
+pwsh -NoProfile -ExecutionPolicy Bypass -File ".\SignNodePackage.ps1" -Package "..\..\DiGi.Node.UI\packages\digi.canary-0.1.0.zip" -KeyFile "E:\key-1.pem"
+pwsh -NoProfile -ExecutionPolicy Bypass -File ".\UploadNodePackage.ps1" -Package "..\..\DiGi.Node.UI\packages\digi.canary-0.1.0.zip" -HostUri "https://api.example.com"
+```
+
 ### Update the Web API Service on a Server
 `UpdateWebAPIService.ps1` runs **on the server**, as administrator, in Windows PowerShell 5.1 or PowerShell 7, from the `Scripts` folder of the synchronized software directory. It refuses a folder that does not match its list (synchronization not finished), stops the service, copies new and changed files, removes old program files, starts the service and checks that it answers. `Node.json`, `NodeAdmin.json`, logs, data and folders that exist only on the server stay; every other settings file in the deployed folder (`*.conf`, `appsettings.json`) replaces the one of the server and is named in the output.
 ```powershell
