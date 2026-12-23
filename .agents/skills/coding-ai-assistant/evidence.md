@@ -57,3 +57,12 @@ and `user.js`) into the new repository DiGi.User.WebAPI.UI, and both hosts refer
 ### Not re-verified
 The #98 claims about the sandbox (AppContainer under the IIS app-pool identity, ACL loss in `SyncDirectory.ps1`, worker
 memory) are untested by design: they are Phase 0 of #98 and need the production web server (#98 R19).
+
+## Rules retired by users' own models (2026-12-23, DiGi-Organization/DiGi.Maintenance#26)
+Replaced, not disputed: DiGi.Harness.WebAPI#5 and DiGi.GIS.WebAPI.UI#106 changed the code these described.
+| § | Retired rule |
+|---|---|
+| 3.2 | "**`IsAllowed` trap:** `Harness.json` with an empty or missing `AllowedUserIds` allows **every signed-in user**. A new host ships `Harness.json` with an explicit list, and opens it to everyone only by decision." |
+| 8 | "Turns and tokens per user: **Missing today**. Add a per-user turn rate and a daily token budget before opening a host beyond an explicit allowlist." |
+| 9 | "A capability that sends new kinds of data has a provider allowlist in its config (#98 omission 6). The panel shows one disclosure line naming the provider." (D120) |
+| 11 | DiGi.WebAPI.UI#5: "Add an explicit `AllowedUserIds` and a per-user budget (§3.2, §8)." |

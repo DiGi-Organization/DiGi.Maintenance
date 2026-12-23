@@ -4,7 +4,8 @@ How the DiGi AI Assistant works and how to extend it safely: the agent loop of `
 widget of `DiGi.Harness.WebAPI`, and the hosts that plug into them (`GISHarnessHost` in DiGi.GIS.WebAPI.UI, the planned
 `View3DHarnessHost` in DiGi.WebAPI.UI). It replaces the `Coding - Harness.md` that DiGi.GIS.WebAPI.UI#98 planned. The
 review of the planned work behind these rules (DiGi.GIS.WebAPI.UI#98, DiGi.Harness.WebAPI#3, DiGi.WebAPI.UI#5),
-with file and line references: [Evidence](evidence.md).
+with file and line references: [Evidence](evidence.md). The design and the decisions (`Dnnn`) of
+users' own models: `DiGi.Node/documentation/23 - Own AI Models.md` (workspace-relative).
 
 > [!CAUTION]
 > **The model is never a security boundary.** Whatever the model sends is untrusted input from the internet: tool
@@ -15,7 +16,10 @@ with file and line references: [Evidence](evidence.md).
 ## Checklist
 Read this first; open a section only when its line applies to the change.
 - Treat model output as hostile input and tool data as possibly injected. Tools act with the signed-in user's own credential, never more (§1).
-- No anonymous chat. `Harness.json` `AllowedUserIds` empty = **everyone**; a capability allowlist (scripting, client tools) denies by default and uses its own key name (§3).
+- No anonymous chat. Who may chat is one setting per account (`users.assistant_access`); missing, unknown or unreadable = Off (§3).
+- A new host implements `IHarnessModelHost`, or it has no setting per account and no limits. A capability allowlist (scripting, client tools) denies by default and uses its own key name (§3).
+- A user's own model gets no extra tool or right, and no other model ever answers in its place (§1).
+- A user's key: services only from `UserProviders`, HTTPS, no redirects, sealed by the web server, routes closed to models (§3).
 - A new host needs a real sign-in: reference DiGi.User.WebAPI.UI (its own host-only cookie), never widen `digi_user_token` to the parent domain (§3).
 - Every relay or chat POST is JSON only. `[Consumes]` lets a request with no `Content-Type` through, so check `HasJsonContentType()` too (§3).
 - Server tools: errors are results, only a requested cancellation is rethrown, fixed base URI, allowlisted writes, `Bearer` = the user's token (§4).
@@ -25,8 +29,8 @@ Read this first; open a section only when its line applies to the change.
 - Generated code runs out of process in an OS sandbox. The deny-list is advisory; the worker folder has no secrets; a startup negative canary gates the tools (§6).
 - `RunTurnAsync` rebuilds every `ToolResultContent` from id, text and `IsError`. An attachment is lost unless the loop copies it (§6).
 - Widget: no HTML, no images, no auto-fetched URL. Links only absolute http(s), click-through, with the full address shown (§7).
-- Bound everything: iterations, result characters, request bodies, per-call and queue timeouts, sessions, objects, turns per user (§8).
-- Data sent to a provider leaves the organisation. Use a per-capability provider allowlist and a disclosure line in the panel (§9).
+- Bound everything: iterations, tool calls per step, answer and result size, request bodies, timeouts, sessions, objects. Limits per account are counted before the first model call; what cannot be counted is refused (§8).
+- Data sent to a provider leaves the organisation: the operator's list of services plus the user's confirmation (D120), and a disclosure line in the panel (§9).
 - Log through `Serilog.Modify.Log` templates: ids, hashes, sizes, outcomes; no keys, no script text, no personal data (§9).
 - Facts: ownership 404, duplicate 409, timeout, cancellation, ordering, hostile prompts; browser check on desktop and phone (§10).
 - Before starting #98, #3 or #5, apply the corrections in §11.
@@ -38,7 +42,7 @@ Read this first; open a section only when its line applies to the change.
 | The model (tool inputs, scripts, answer text) | **Hostile** | Validate every input against the schema and the allowlist. Results go back as errors, never as exceptions to the host |
 | Tool results from data (GIS endpoints, loaded View3D files, object names) | **Possibly injected** | Can redirect the model. Harm is bounded only by what the tools allow (§7) |
 | The browser (client tool results, declared tools) | The user's own, so not privileged | Can lie about results and can declare any tool. The server accepts only host-owned definitions (§5) |
-| Provider (DeepSeek, MiMo, Anthropic, LM Studio) | Third party | Gets the conversation and every tool result (§9) |
+| Provider (DeepSeek, MiMo, Anthropic, LM Studio, or the service of a user's own model) | Third party | Gets the conversation and every tool result (§9) |
 
 1. **Act as the user, never more.** `CallEndpointTool` sends the user's `digi_user_token` as `Bearer`, so the assistant
    reads only what the user could read. A tool must never use a server key, a service account or a database connection
@@ -49,21 +53,31 @@ Read this first; open a section only when its line applies to the change.
    with no network and no file access outside its own folder.
 3. **Deny by default, fail closed.** A missing configuration, a failed self-test, an unknown user or an unknown provider
    removes the capability. It never falls back to "allowed" (`Coding - WebAPI Simple Authorization.md` §2).
+4. **A user's own model is one more provider** (D109). It replaces only the part that answers: the same tools run as the same
+   user under the same rules, and a model that tested as chat only is offered no tools. No other model ever answers in its
+   place, and a user's model never answers for DiGi's (D111): that would send the conversation to a company nobody chose,
+   or spend money nobody agreed to. The session holds `own:<id>`; an unusable connection refuses (409), a removed one too (410).
 
 ## 2. How the assistant works
 - **Loop:** `DiGi.Harness.Modify.RunTurnAsync`. It requests the model, runs the tool calls of one step **in parallel**
   (`Task.WhenAll`), appends their results and repeats until the model answers without tools. After
   `MaxToolIterations` tool steps it runs one final step with tool use off. Unknown tools, invalid JSON and missing
   required properties are answered with an error result without running the tool. Results above
-  `MaxToolResultCharacters` are truncated with a note. The whole conversation is re-sent on every step; nothing trims it.
+  `MaxToolResultCharacters` are truncated with a note. Only the first 16 calls of one step run (`MaxToolCallsPerStep`); the
+  rest get an error result. The whole conversation is re-sent on every step; nothing trims it. A final step that fails
+  ends with `MaxToolIterations`, except that a refusal, a cut-off answer, a refused key, a reached or daily limit, a rate
+  limit and a missing model keep their own category, so the panel can say what to do.
 - **Endpoints:** `HarnessChatController` (`harness/harnesschat`). `POST sessions/{id}/messages` streams one turn as
   `text/event-stream`. The session's `SemaphoreSlim` allows one turn at a time (409 for a second). A disconnect cancels
   the turn through `RequestAborted`, which needs the proxy to pass it on (`Coding - Deployed WebAPI.md` §5). The stream
-  writes go through one write lock, with a keep-alive every 15 s.
+  writes go through one write lock, with a keep-alive every 15 s. A refusal before the stream answers
+  `{ "Reason", "Message" }`. A host with own models also serves `services`, `models/available` and `models/{id}/test`.
 - **Sessions:** `ChatSessionStore`, in memory. 120 min idle, 5 per user; the oldest is evicted, even mid-turn (§5).
   An IIS recycle or deploy loses every session.
 - **Host:** `IHarnessHost` supplies `UserAsync`, `ToolsAsync` (per user, per turn) and `SystemPromptAsync`. The last
-  is **per host**, cached, and identical for every user.
+  is **per host**, cached, and identical for every user. `IHarnessModelHost` (`UserWebAPIUri`) turns on own models, the
+  setting per account and the limits (§3, §8). The server reads them with `HarnessUser.Credential`, so that must be the
+  user's own session token.
 - **Widget:** `harness-chat-core.js` is edited only in DiGi.Harness.WebAPI. Hosts copy it with a build target, like the
   GLTF assets (`Coding - WebAPI GLTF.md`).
 - **Tool kinds:** server tools (`ITool`, §4), client tools that run in the page (§5, DiGi.Harness.WebAPI#3), and generated
@@ -72,13 +86,23 @@ Read this first; open a section only when its line applies to the change.
 ## 3. Users, access and configuration
 1. **Signed-in users only.** `UserAsync` returns null for anyone not signed in, and every endpoint answers 401.
    A public, anonymous assistant would let anyone spend provider money and probe the tools. Do not build one.
-2. **`IsAllowed` trap:** `Harness.json` with an empty or missing `AllowedUserIds` allows **every signed-in user**
-   (`DiGi.Harness/Query/IsAllowed.cs`). A new host ships `Harness.json` with an explicit list, and opens it to everyone only
-   by decision. A capability allowlist (scripting in #98, client tools in a host) is the opposite: **empty = nobody**. Give
-   it its own key name (`ScriptingUserIds`, not a second `AllowedUserIds`), so one key never means "everyone" in one file and
-   "nobody" in another. Add a fact for each meaning.
-3. **Kill switches:** `"Enabled": false` in the committed `files/Harness.json` and in each capability config. The real
-   file with the provider keys is in `user files/` (`Coding - General.md` §3). Never print it.
+2. **One setting per account** (D112): `users.assistant_access` in the user database, `AssistantAccess`: `Undefined = 0`
+   (never set, counts as Off), `Off = 1`, `OwnModels = 2`, `AllModels = 3`. The operator sets it in the GIS tray ("Set
+   assistant access"); each change is logged, and the task names the accounts still without a value. An account starts Off,
+   an owner with `AllModels`. The server asks `GET user/assistantaccess` for `configuration`, for a new session and for
+   every message. No answer refuses (503; `configuration` answers `Enabled: false`), Off or an unknown value refuses (403),
+   and only `AllModels` reaches the operator's `Providers`. `services`, `models/available` and `models/{id}/test` need a
+   signed-in user but not this access, since they spend only the user's money. `DiGi.User` and `DiGi.Harness.WebAPI` each
+   hold the enum: keep the two equal.
+   - **The list it replaced** is not read on a host with `IHarnessModelHost`. It is still in the code for a host without
+     it, where an empty or missing `AllowedUserIds` in `Harness.json` allows **every signed-in user**
+     (`DiGi.Harness/Query/IsAllowed.cs`): ship no such host.
+   - A capability allowlist (scripting in #98, client tools in a host) is the opposite: **empty = nobody**. Give it its own
+     key name (`ScriptingUserIds`, not a second `AllowedUserIds`), so one key never means "everyone" in one file and
+     "nobody" in another. Add a fact for each meaning.
+3. **Kill switches:** `"Enabled": false` in the committed `files/Harness.json` and in each capability config. The one in
+   `Harness.json` stops own models too. The real file with the provider keys is in `user files/`
+   (`Coding - General.md` §3). Never print it.
 4. **User identity per host: the shared sign-in relay.** `digi_user_token` is written with no `Domain`
    (`Create.UserTokenCookieOptions`: `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`), so it is a **host-only cookie**:
    each host that signs users in gets its own, and gis.digiproject.uk's never reaches digi.digiproject.uk. The relay
@@ -104,6 +128,30 @@ Read this first; open a section only when its line applies to the change.
    `session/refresh`) accepts it. Check `Request.HasJsonContentType()` and answer 415, as `UserController` does; its
    `user.js` posts `{}` as JSON to those actions. Detection: `rg -n "HttpPost" -A3 <Controller>.cs` and look for a body
    parameter or the check. Fact: a `TestServer` request per content type, including none (`UserController_JsonOnly`).
+6. **A user's own model: the service and the key.** The user picks a cloud service and pastes their own key in Settings
+   (card in DiGi.User.WebAPI.UI, stored by DiGi.User.WebAPI).
+   - **Only listed services** (D113). `UserProviders` in `Harness.json`: name, protocol, address, key page, `MaxTokens`,
+     `ReplayReasoning`, `SendMaxCompletionTokens`. A user never types an address, or the server would call any address a
+     stranger chooses. HTTPS only. A service enters the list only after the model test passes with it. Set
+     `ReplayReasoning` for a service that needs its reasoning text back after a tool call (Xiaomi MiMo documents it).
+     Thinking, effort and fallbacks stay off: a model that does not take one refuses the whole request. The committed
+     `files/Harness.json` lists no service.
+   - **No redirects.** The model client sets `AllowAutoRedirect = false`. Measured on 2026-12-18 with .NET 10.0.16: on a 307
+     to another address `HttpClient` drops `Authorization` but sends `x-api-key` and the whole conversation on. Keep it on
+     every client that carries a key or a conversation (`rg -n "AllowAutoRedirect" DiGi.Harness.WebAPI`).
+   - **The key** (D110) is sealed by the web server (AES-256-GCM, bound to account, connection and service) before the
+     user service stores it. The numbered secrets are in `user files/ModelKeys.json` on the web server only, shared by both
+     sites and never on the database server (`DIGI_MODEL_KEYS_PATH` overrides the path). A new key takes the highest
+     number; an older one is sealed again at its next use. **Never regenerate or print that file:** every stored key stops
+     opening. Without it own models answer 503.
+   - **Closed to models.** `user/models` and `user/assistant/` are session only: a personal access token gets 401, a request
+     with any `X-DiGi-Subject` header 403 `NotForModels`; `services`, `models/available` and `models/{id}/test` refuse the
+     header the same way. Changing a connection or the user's own limit, listing and testing need a fresh session
+     (`Session.FreshMinutes`, 60), else 403 `SessionNotFresh`; `GET user/models/{id}/secret` and `models/{id}/status` do
+     not, because messages use them. No tool reaches these paths today (the GIS tool is held to `/gis/`). A tool that can
+     reach the user API refuses them, `GET` included, and sends the subject header.
+   - A model on the user's own computer is **not built** (`TODO [ComputerModels]`, DiGi-Organization/DiGi.Node#25): the
+     chat refuses it with 409.
 
 ## 4. Server tools (`ITool`)
 1. **Shape:** `Classes/Tools/<Name>Tool.cs` in DiGi.Harness when generic, in the host when host-specific. Each tool has a
@@ -248,20 +296,41 @@ page, and waits for the page to POST the result.
 | Client call | `ClientToolTimeoutSeconds` (120) | Starts when the event is emitted (§5.4) |
 | Heavy server work | Gate, e.g. `View3DGateKey` | Answers 503 at once. The tool result says "busy, try again later", so the model does not retry in a tight loop |
 | Request bodies | `[RequestSizeLimit]` | On every new POST (§5.3) |
-| Turns and tokens per user | **Missing today** | Add a per-user turn rate and a daily token budget before opening a host beyond an explicit allowlist |
+| Tool calls in one step | `MaxToolCallsPerStep` (16) | The rest get an error result |
+| One model answer | `MaxAnswerCharacters` (2 Mi characters) | `AnswerTooLong`; the answer is dropped |
+| Messages at once | 1 per chat | 409 for a second (§2) |
+| Messages per account and hour | `assistant.messagesPerHour` (60, 1–500) | Whichever model answers |
+| Own models: messages per account and day | `assistant.ownMessagesPerDay` (200, 0–5 000) | The user can set a lower own value |
+| DiGi's models: messages and tokens per account and day (D107) | `assistant.messagesPerDay`, `assistant.tokensPerDay` (0; up to 5 000 and 100 000 000) | **0 opens nothing** until the operator raises both |
+| Own models per account | `assistant.maxOwnModels` (10, 1–50) | Checked when one is added |
+| Model listings, model tests | 10 per hour, each counted on its own | Each one spends the user's money |
+
+**Limits per account** (D116, D124) exist only on a host with `IHarnessModelHost`. The named `assistant.*` values are
+settings in the user database, for everybody or for one account (GIS tray "Set assistant limits"), read for every message
+(`user/assistant/settings`), so both sites use the same ones without a deployment. The message is counted before the first
+model call (`POST user/assistant/usage`, table `assistant_usage`, UTC days) and DiGi's tokens after each call, so a day can
+pass the token budget by one call. A limit or a count that cannot be read or written refuses. The **daily** counts survive a
+restart and are shared by both sites. The **hourly** ones (messages, listings, tests) are in the web server's memory:
+per site, and reset by a recycle. Own models have no token budget, and DiGi shows no price.
 
 The usage footer (`UsageEvent`) and the `Harness: turn finished` log line are where cost shows up. Check them per
 provider when changing tools or prompts (#98 R9, R21).
 
 ## 9. Data leaving the server, logging and audit
 1. **Providers are third parties.** Every message, tool input and tool result goes to the session's provider:
-   GIS figures and addresses, View3D object names and geometry, generated scripts and API signatures. A capability that
-   sends new kinds of data has a provider allowlist in its config (#98 omission 6). The panel shows one disclosure line
-   naming the provider.
+   GIS figures and addresses, View3D object names and geometry, generated scripts and API signatures. The panel shows one
+   disclosure line naming where the answers come from (`Answers come from …`).
+   - **Deviation, deliberate (D120):** there is **no provider allowlist per capability**. The operator's lists (`Providers`,
+     and `UserProviders` for users' own keys) are the only ones, and the user chooses within them for all capabilities.
+     Instead, before the first cloud key is saved the user confirms (`_UserModels.cshtml`): "Your messages and everything
+     the assistant looks up for you go to **<service>** under your own contract: GIS data with addresses, your machines and
+     jobs, and names of people who share machines with you. DiGi cannot call this data back." A capability that sends a new
+     kind of data changes that text. The legal texts come later (D105).
 2. **Logs:** `Serilog.Modify.Log` templates only (`"Harness: …"`), never interpolation. Log the session id, the tool
    name, sizes, durations and outcomes. Never log provider keys, cookies or tokens, script text, or results that may
-   hold personal data. An audit record of a generated-code run holds the user id, the script hash, its length, the
-   status and the duration (retention 31 days).
+   hold personal data. A user's key is in no log, export, error text or answer: a service's error text passes
+   `Query.WithoutKey` first, because some services repeat part of the key. An audit record of a generated-code run holds the
+   user id, the script hash, its length, the status and the duration (retention 31 days).
 3. **Exports:** `Full` export contains tool inputs and results. Objects in the session store are not part of it; the card
    says so.
 
@@ -273,7 +342,11 @@ provider when changing tools or prompts (#98 R9, R21).
   - client tools: the four endings of a pending call (§5.5), two calls of one step answered in reverse order keep the model's order (§5.4), a host without client-tool support ignores declared tools;
   - every `SerializationCheck` for new events (`Coding - Serialization.md`);
   - a `ControllerActivation` fact per new action (`Coding - WebAPI Contracts.md`);
-  - each allowlist key's empty meaning (§3.2).
+  - the setting per account: Off, a missing and an unknown value each refuse, `OwnModels` never reaches a DiGi model; each
+    allowlist key's empty meaning (§3.2).
+  - own models and limits (`OwnModelChat`, `OwnModelRoutes` in `DiGi.Harness.WebAPI.xUnit`; `UserController_UserModel`,
+    `UserController_Assistant` in `DiGi.Test/DiGi.User.WebAPI.xUnit`): closed routes, fresh session, no key in an answer,
+    each limit and an unreadable count; no redirect followed (`InitializeAsync_NoRedirect`).
   - If `IHarnessHost` changes, update `DiGi.Harness.WebAPI.xUnit/Classes/Stubs.cs`.
 - **Recipes pinned by facts:** every script or example shipped in a tool description is compiled and run by a fact
   (#98 omission 11).
@@ -290,5 +363,5 @@ Verified on 2026-12-14 against the 0.8.0 branches; details and line references a
 |---|---|---|
 | DiGi.GIS.WebAPI.UI#98 (scripted objects) | Parked; premises and the 2026-11-30 review hold | Add the attachment copy in `RunTurnAsync` to G1 (§6.6). Name the scripting allowlist key so it is not `AllowedUserIds` (§3.2). Share the session `Closed` token with #3 (§5.5) |
 | DiGi.Harness.WebAPI#3 (client tools) | Open, sound in outline | Host-owned definitions instead of client ones (§5.1). Event after registration (§5.2). `toolresults` outside the session lock, plus 413 (§5.3). Server-side ordering instead of page queueing (§5.4). `Closed` token for delete and eviction (§5.5) |
-| DiGi.WebAPI.UI#5 (3D View agent) | Parked; DiGi.WebAPI.UI#4 is closed, DiGi.Harness.WebAPI#3 still open | The sign-in for digi.digiproject.uk (DiGi.WebAPI.UI#6) is built on 0.8.0 through DiGi.User.WebAPI.UI (§3.4); its `View3DHarnessHost.UserAsync` uses `Query.UserEmailAsync`. Fix the adapter (§5.6). Use the agent tool allowlist (§5.7). Add an explicit `AllowedUserIds` and a per-user budget (§3.2, §8). Record the host in `Coding - Deployed WebAPI.md` §5 when it is deployed |
+| DiGi.WebAPI.UI#5 (3D View agent) | Parked; DiGi.WebAPI.UI#4 is closed, DiGi.Harness.WebAPI#3 still open | The sign-in for digi.digiproject.uk (DiGi.WebAPI.UI#6) is built on 0.8.0 through DiGi.User.WebAPI.UI (§3.4); its `View3DHarnessHost.UserAsync` uses `Query.UserEmailAsync`. Fix the adapter (§5.6). Use the agent tool allowlist (§5.7). Implement `IHarnessModelHost`, which brings the setting per account and the limits (§3.2, §8). Record the host in `Coding - Deployed WebAPI.md` §5 when it is deployed |
 | Ordering | — | #98 and #3 both change `HarnessChatController.MessageAsync`, `ChatSession`, `RunTurnAsync` and `harness-chat-core.js`. Land #3's `Closed` token and wiring first, then #98's attachments on top. One host may offer both server and client tools |
