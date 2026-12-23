@@ -66,6 +66,15 @@ They walk `Get-ChildItem -Directory -Filter "DiGi.*"` under the workspace root (
   `DiGi.Node.Runtime`. `PackNode.ps1` packs it into `releases\stable`; `PackNode.ps1 -Trial` leaves a build with a trial key
   in `publish`, so publish again after it. `NewNodeReleaseKey.ps1` and `SignNodeRelease.ps1` are the owner's to run: never
   run them with a release key, and never ask for a passphrase.
+- **`UpdateWebAPIService.ps1`** runs on the server and installs the service from the software directory, only when every
+  file matches `DiGi.WebAPI.WindowsService.sha256`. `extensions\node\Node.json` and `NodeAdmin.json` belong to the
+  server: `Deploy.ps1` ships only `*.default.json`, and nothing overwrites them (DiGi.Node D98).
+- **`PublishNodeRelease.ps1`** copies a signed DiGi Node release, on the server and for `Deploy.ps1 -NodeRelease`: it
+  checks every file first and copies `release.json` last, because Nextcloud keeps no order.
+- **`PublishNodePackage.ps1`** builds and packs a DiGi Node package from a project and its `NodePackage.json`;
+  `CheckNodePackage.ps1` refuses it when an assembly is missing or belongs to ASP.NET Core or Windows Desktop.
+- **`SignNodePackage.ps1`** (only the owner, with a release key) and **`UploadNodePackage.ps1`** publish the package. The
+  operator key is in `user files/Node_WebAPI.conf` (`HostUri`, `Key`) and goes to that host only.
 - **`SyncDirectory.ps1`** clears each destination's top level (so a nested destination is wiped by its parent's sync) but
   keeps top-level `*.conf`; `runtimes`, satellite resource folders and any top-level folder mirroring a subfolder of the
   source's `files`/`user files` are runtime assets that travel with `bin`. `-ExcludeDirectory`/`-ExcludeFile` keep run

@@ -21,7 +21,7 @@ Read this first; open a section only when its line applies to the change.
 - Who owns what: format and storage in DiGi.User.WebAPI, scopes and the validator interface in DiGi.WebAPI, the relay, `user.js` and the settings views in DiGi.User.WebAPI.UI; the tabs a host offers (§1).
 - Secret = `digi_pat_` + 32 random bytes Base64url; only the SHA-256 hex is stored; shown once; 1–365 days (default 90); at most 10 active (§2).
 - Management routes (`user/accesstokens`) are `[Authorize]` session-only; a revoke of another user's token answers 404 (§2).
-- A route accepts a token only through `Query.UserEmailAsync(..., AccessTokenScope.<X>, ...)`; every other route keeps `GetUserEmail` (§3).
+- A route accepts a token only through `Query.UserEmailAsync(..., AccessTokenScope.<X>, ...)`; every other route keeps `SessionUserEmailAsync` (§3).
 - A new scope: a constant in `DiGi.WebAPI.Constants.AccessTokenScope` (added, never renamed — stored with every token), allowed in `CreateAccessTokenAsync`, one fact per route (§3).
 - Settings tab: the shared view's markup with the `data-role` hooks plus `digiUser.setupAccessTokens('<section id>')` at `/settings/integrations`; never fork `user.js` (§4).
 - Copy needs the `execCommand('copy')` fallback; `display:flex` beats `hidden`; a stacked label's margin breaks `align-items:flex-end` (§4).

@@ -11,6 +11,12 @@ style moved to `settings.css` shipped with the views (DiGi-Organization/DiGi.Use
 DiGi-Organization/DiGi.GIS.WebAPI.UI#102, DiGi-Organization/DiGi.WebAPI.UI#9). The `data-role` hooks and
 `digiUser.setupAccessTokens('<section id>')` are unchanged, so `user.js` needed no change for the move itself.
 
+## §3.1 — `GetUserEmail` became `SessionUserEmailAsync` (2026-12-23)
+The rule read: "Replace the route's `Query.GetUserEmail(securityKeyManager, tokenRevocationStore, Request.Headers.Authorization)`",
+and every other route kept `GetUserEmail`. A password change now ends sessions, so both checks ask
+`SessionValidityStore`, which reads the database: `GetUserEmail` became the async `Query.SessionUserEmailAsync` and both
+methods gained the store as a parameter (DiGi-Organization/DiGi.GIS.WebAPI#113, `2dbe222`).
+
 ## §4.4 — Copy selected the token but copied nothing (2026-12-14)
 The first Settings page (DiGi.GIS.WebAPI.UI 1f3ef6f) called `navigator.clipboard.writeText` and, in its `catch`, only
 selected the field. The user saw the text highlighted, pasted, and got whatever was on the clipboard before. Reproduced on
