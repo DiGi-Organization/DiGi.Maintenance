@@ -125,9 +125,10 @@ $solutionOrder = @(
 	"DiGi.WebAPI.UI\DiGi.WebAPI.UI.slnx",
 	"DiGi.Maintenance\DiGi.Maintenance.slnx",
 	"DiGi.WebAPI.WindowsService\DiGi.WebAPI.WindowsService.slnx",
-	"DiGi.WebTracker\DiGi.WebTracker.sln"
+	"DiGi.WebTracker\DiGi.WebTracker.sln",
 	# Each DiGi.Node.Packages.<Name> (DiGi.Node D49) comes after DiGi.Node and after the engine it carries. No engine and
 	# no DiGi.Node project may reference a package: that would be a cycle.
+	"DiGi.Node.Packages.Solar\DiGi.Node.Packages.Solar.slnx"
 	# add more in the order you need
 )
 
