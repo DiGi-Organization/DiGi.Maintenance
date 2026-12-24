@@ -77,6 +77,8 @@ They walk `Get-ChildItem -Directory -Filter "DiGi.*"` under the workspace root (
   checks every file first and copies `release.json` last, because Nextcloud keeps no order.
 - **`PublishNodePackage.ps1`** builds and packs a DiGi Node package from a project and its `NodePackage.json`;
   `CheckNodePackage.ps1` refuses it when an assembly is missing or belongs to ASP.NET Core or Windows Desktop.
+  A step declares `Inputs`, `Outputs` and `Tools` there; the script writes `TypeNames` itself and refuses an output type
+  that is not in the package.
 - **`SignNodePackage.ps1`** (only the owner, with a release key) and **`UploadNodePackage.ps1`** publish the package. The
   operator key is in `DiGi.Maintenance/user files/Node_WebAPI.conf` (`HostUri`, `Key`) and goes to that host only.
 - **`SyncDirectory.ps1`** clears each destination's top level (so a nested destination is wiped by its parent's sync) but
