@@ -64,13 +64,9 @@ $solutionOrder = @(
 	"DiGi.Geometry.PointCloud\DiGi.Geometry.PointCloud.slnx",
 	"DiGi.GLTF\DiGi.GLTF.slnx",
 	"DiGi.WebAPI\DiGi.WebAPI.slnx",
-	# DiGi.Node.PostgreSQL reaches DiGi.PostgreSQL and DiGi.Serilog by HintPath and DiGi.Node.WebAPI reaches
-	# DiGi.WebAPI, and DiGi.User.WebAPI reaches DiGi.Node (DiGi.User.WebAPI#11).
-	"DiGi.Node\DiGi.Node.slnx",
 	"DiGi.GLTF.WebAPI\DiGi.GLTF.WebAPI.slnx",
 	"DiGi.Harness\DiGi.Harness.slnx",
 	"DiGi.Harness.WebAPI\DiGi.Harness.WebAPI.slnx",
-	"DiGi.User.WebAPI\DiGi.User.WebAPI.slnx",
 	"DiGi.User.WebAPI.UI\DiGi.User.WebAPI.UI.slnx",
 	"DiGi.Typology\DiGi.Typology.slnx",
 	"DiGi.Log\DiGi.Log.slnx",
@@ -82,7 +78,6 @@ $solutionOrder = @(
 	"DiGi.AssemblyResolver\DiGi.AssemblyResolver.slnx",
 	"DiGi.UI.WPF\DiGi.UI.WPF.slnx",
 	"DiGi.UI.Windows\DiGi.UI.Windows.slnx",
-	"DiGi.Node.UI\DiGi.Node.UI.slnx",
 	"DiGi.Emgu.CV\DiGi.Emgu.CV.slnx",
 	"DiGi.ComputeSharp\DiGi.ComputeSharp.slnx",
 	"DiGi.ComputeSharp.Rhino\DiGi.ComputeSharp.Rhino.slnx",
@@ -103,6 +98,12 @@ $solutionOrder = @(
 	"DiGi.OSM\DiGi.OSM.slnx",
 	"DiGi.GIS.Analytical\DiGi.GIS.Analytical.slnx",
 	"DiGi.GIS.PostgreSQL\DiGi.GIS.PostgreSQL.slnx",
+	# DiGi.Node.PostgreSQL reaches DiGi.PostgreSQL and DiGi.Serilog by HintPath, and DiGi.Node.WebAPI reaches DiGi.WebAPI
+	# and, for the steps server.gis.*, DiGi.GIS.PostgreSQL(.Solar) and DiGi.GIS.Analytical.Solar (DiGi.Node#15).
+	# DiGi.User.WebAPI (DiGi.User.WebAPI#11) and DiGi.Node.UI reach DiGi.Node.
+	"DiGi.Node\DiGi.Node.slnx",
+	"DiGi.User.WebAPI\DiGi.User.WebAPI.slnx",
+	"DiGi.Node.UI\DiGi.Node.UI.slnx",
 	"DiGi.GIS.SQLite\DiGi.GIS.SQLite.slnx",
 	"DiGi.GIS.WebAPI\DiGi.GIS.WebAPI.slnx",
 	"DiGi.GIS.ML\DiGi.GIS.ML.slnx",
