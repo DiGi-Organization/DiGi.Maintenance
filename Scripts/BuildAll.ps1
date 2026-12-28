@@ -99,7 +99,8 @@ $solutionOrder = @(
 	"DiGi.GIS.Analytical\DiGi.GIS.Analytical.slnx",
 	"DiGi.GIS.PostgreSQL\DiGi.GIS.PostgreSQL.slnx",
 	# DiGi.Node.PostgreSQL reaches DiGi.PostgreSQL and DiGi.Serilog by HintPath, and DiGi.Node.WebAPI reaches DiGi.WebAPI
-	# and, for the steps server.gis.*, DiGi.GIS.PostgreSQL(.Solar) and DiGi.GIS.Analytical.Solar (DiGi.Node#15).
+	# and, for the steps server.gis.*, DiGi.GIS.PostgreSQL(.Solar) and DiGi.GIS.Analytical.Solar (DiGi.Node#15), and for the
+	# accounts DiGi.User and DiGi.User.PostgreSQL (DiGi.Node#52).
 	# DiGi.User.WebAPI (DiGi.User.WebAPI#11) and DiGi.Node.UI reach DiGi.Node.
 	"DiGi.Node\DiGi.Node.slnx",
 	"DiGi.User.WebAPI\DiGi.User.WebAPI.slnx",
