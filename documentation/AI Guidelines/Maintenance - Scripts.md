@@ -64,6 +64,12 @@ They walk `Get-ChildItem -Directory -Filter "DiGi.*"` under the workspace root (
 - **`Deploy.ps1`** builds (unless `-SkipBuild`; a failed build copies nothing), syncs `bin` closures to
   `SOFTWARE_DIRECTORY`, purges `logs` from destinations unless `-RemoveLogs:$false`. Opt-ins:
   `INCLUDE_YEAR_BUILT_PREDICTION_EXTENSION` (`Coding - YOLO.md` §5), `INCLUDE_LAYA_MODELS` (`Coding - Laya.md` §5).
+- **`Scripts` of `SOFTWARE_DIRECTORY`** has a folder per machine: `ALIWAVA` (database server), `AWOW` (web server), `Dell`; all
+  else goes to `General`, nothing into `Scripts` itself. The deploy scripts put each server script into its machine's folder.
+- **`WriteFileList.ps1`** checks a copied folder and writes `<folder>.sha256` beside it, for every folder a server script
+  installs. **`UpdateWebSites.ps1`** runs on the web server and updates the three IIS sites from the software directory, only
+  when every file matches its list; it reads folders and application pools from IIS (`appcmd.exe`). Deployed settings replace
+  the server's, except those named with `-Keep`. A new site needs its list in its deploy script and its name in this one.
 - **`DiGi.WebAPI.WindowsService/Scripts/DeployWebAPIService.ps1`** is the only way the service reaches `SOFTWARE_DIRECTORY`;
   this `Deploy.ps1` and bodyplan's call it after copying their extensions into `bin\extensions`. **Never sync the service's
   `bin` there directly:** it holds `extensions\node\NodeAdmin.json` with the operator key, and the server refuses a folder

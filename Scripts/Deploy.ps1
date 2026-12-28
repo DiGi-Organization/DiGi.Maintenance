@@ -8,6 +8,8 @@
     1. Synchronizes local WebAPI bin directories into DiGi.WebAPI.WindowsService extensions.
     2. Synchronizes UI and WindowsService bin directories to the target SOFTWARE_DIRECTORY configured in 'user files/Directories.conf'.
     3. Optionally removes 'logs' directories and log files from all directories copied to the software directory.
+    4. Lists the files of each IIS site for UpdateWebSites.ps1, which it copies to 'Scripts\AWOW' of the software directory:
+       that script installs the sites on the web server, AWOW.
 
     DiGi.WebAPI.WindowsService is copied by its own Scripts\DeployWebAPIService.ps1, which bodyplan's Deploy.ps1 calls too:
     it keeps the settings of the server out and lists the files for UpdateWebAPIService.ps1. A release of DiGi Node is
@@ -259,8 +261,8 @@ if (-not [string]::IsNullOrWhiteSpace($softwareDir)) {
     $SyncList += @(
         @{ Source = $trayApplicationSourceDir;                       Destination = "$softwareDir\DiGi.GIS.PostgreSQL.UI";   IsSoftware = $true; ExcludeDirectory = @($trayApplicationDirectories_Skipped) },
         @{ Source = "$baseDir\DiGi.GIS.UI\bin";                      Destination = "$softwareDir\DiGi.GIS.UI";              IsSoftware = $true },
-        @{ Source = "$baseDir\DiGi.GIS.WebAPI.UI\bin";               Destination = "$softwareDir\DiGi.GIS.WebAPI.UI";       IsSoftware = $true },
-        @{ Source = "$baseDir\DiGi.WebAPI.UI\bin";                   Destination = "$softwareDir\DiGi.WebAPI.UI";           IsSoftware = $true }
+        @{ Source = "$baseDir\DiGi.GIS.WebAPI.UI\bin";               Destination = "$softwareDir\DiGi.GIS.WebAPI.UI";       IsSoftware = $true; IsSite = $true },
+        @{ Source = "$baseDir\DiGi.WebAPI.UI\bin";                   Destination = "$softwareDir\DiGi.WebAPI.UI";           IsSoftware = $true; IsSite = $true }
     )
 } else {
     Write-Warning "SOFTWARE_DIRECTORY is not set. Software synchronization will be skipped."
@@ -329,6 +331,13 @@ foreach ($Pair in $SyncList) {
         }
     }
     
+    # The list UpdateWebSites.ps1 checks on the web server. It reports a site that is not whole itself.
+    if ($Pair.IsSite) {
+        & (Join-Path $PSScriptRoot "WriteFileList.ps1") -Source $Pair.Source -Destination $Pair.Destination
+        New-Item -ItemType Directory -Path "$softwareDir\Scripts\AWOW" -Force | Out-Null
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot "UpdateWebSites.ps1") -Destination "$softwareDir\Scripts\AWOW" -Force
+    }
+
     Write-Host "-------------------------------------------"
 }
 

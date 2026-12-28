@@ -175,6 +175,24 @@ The Web API service is copied by `DiGi.WebAPI.WindowsService/Scripts/DeployWebAP
 
 A signed release of DiGi Node is no part of this script: `DiGi.Node/Scripts/DeployNodeRelease.ps1`.
 
+`WriteFileList.ps1` is called by the deploy scripts, never by hand: it checks that a copied folder is whole and writes `<folder>.sha256`, the list the update scripts on the servers compare with. It waits up to two minutes for files that Nextcloud locks. A folder that is not whole gets no list, and the server then refuses it.
+
+### Scripts in the Software Folder
+`Scripts` of the software folder has one folder per machine, named after it: `ALIWAVA` (PostgreSQL server and Web API service), `AWOW` (web server) and `Dell`. A script that runs on one machine goes into its folder; one that runs anywhere, or on another machine, goes into `General`. Nothing lies in `Scripts` itself. A script that looks for the software folder finds it two folders above its own.
+
+### Update the IIS Sites (on the web server)
+`UpdateWebSites.ps1` installs `DiGi.GIS.WebAPI.UI`, `DiGi.WebAPI.UI` and `bodyplan.WebAPI.UI` from the synchronized software folder. `Deploy.ps1` puts it into `Scripts\AWOW` there. It runs **on the web server**, as administrator (`-Preview` too), in Windows PowerShell 5.1 or PowerShell 7 - only by the owner or on the owner's request, `-Preview` first. It finds the folder and the application pool of each site in IIS, refuses everything while one site does not match its list (synchronization not finished), and then, for each changed site: stops the pool, copies new and changed files, removes old program files, starts the pool and asks the site for its first page. An unchanged site is not restarted. Logs, files that exist only on the server and everything in `wwwroot` stay. The deployed settings (`*.conf`, `web.config`, `Harness*.json`) replace the ones of the server and are named in the output; `-Keep` leaves a file as the server has it. A first installation is still made by hand. Exit codes: 0 updated or previewed, 1 failed, 2 refused before anything was changed.
+```powershell
+# See what would change
+powershell -NoProfile -ExecutionPolicy Bypass -File ".\UpdateWebSites.ps1" -Preview
+
+# Update all sites
+powershell -NoProfile -ExecutionPolicy Bypass -File ".\UpdateWebSites.ps1"
+
+# Only one site, and its Harness.json stays as it is on the server
+powershell -NoProfile -ExecutionPolicy Bypass -File ".\UpdateWebSites.ps1" -Name "DiGi.GIS.WebAPI.UI" -Keep "Harness.json"
+```
+
 ### Copy User Files
 Backs up each DiGi repository's `user files` folder to the destination as `<destination>\<repository>\user files`, or restores them from the destination into the workspace with `-Reverse` (alias `-Restore`). It iterates the top-level `DiGi.*` repositories under the workspace root, so a nested `bin\user files` is never touched; repositories without a `user files` folder are skipped; the top-level `reports` folder is never copied. It is a copy, not a mirror - files deleted at the source remain at the destination. The destination is `-Destination`, or `USER_FILES_BACKUP_DIRECTORY` in `user files/Directories.conf` when the parameter is omitted (neither set exits 1). On restore, a destination folder for a repository that is not in the workspace (for example bodyplan) is reported, not created. Exit codes: 0 success, 1 nothing was copied or restored or a copy failed, 2 invalid invocation (no `DiGi.*` repository under `-Root`).
 ```powershell
