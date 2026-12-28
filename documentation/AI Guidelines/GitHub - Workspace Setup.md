@@ -85,6 +85,7 @@ Without a backup, recreate them by hand:
 | DiGi.User.PostgreSQL, DiGi.User.WebAPI | `User_PostgreSQL_Main.conf` |
 | DiGi.WebAPI, DiGi.WebAPI.WindowsService | `WebAPI_Diagnostics.conf` |
 | DiGi.Test | `GIS_PostgreSQL_Main.conf`, `GIS_PostgreSQL_Main_Test.conf`, `GIS_PostgreSQL_Storage_Test.conf`, `User_PostgreSQL_Main.conf`, `PostgreSQL_Table.conf`, `PostgreSQL_UniqueReference.conf`, `PostgreSQL_PartitionReference.conf`, `PostgreSQL_PartitionUniqueReference.conf`, `DiGi.YOLO_Preflight.conf`, `DiGi.YOLO.ONNX_Parity.conf` — a `*_Test.conf` never names a production database (`Coding - PostgreSQL.md` §6) |
+| DiGi.Node.Test | `Node_PostgreSQL_Test.conf`, `Node_WebAPI_PostgreSQL_Test.conf`, `Node_PostgreSQL_Development.conf`, and from DiGi.Test `User_PostgreSQL_Main.conf`, `GIS_PostgreSQL_Main_Test.conf`, `GIS_PostgreSQL_Storage_Test.conf` |
 | DigiProject\bodyplan | `Directories.conf` (`SOFTWARE_DIRECTORY` for `Scripts\Deploy.ps1`), `Bodyplan_PostgreSQL_Main.conf`, `Bodyplan_PostgreSQL_Test.conf`, `Bodyplan_WebAPI.conf`; `UI/user files/`: `Bodyplan_WebAPI_UI.conf` |
 
 ### 2.4 Build
