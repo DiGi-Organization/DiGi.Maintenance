@@ -104,6 +104,13 @@
       "route": "Personal access tokens (digi_pat_): accept one on a route, a new scope, the Settings page, a script or AI model calling with one"
     },
     {
+      "file": "Coding - Settings Pages.md",
+      "category": "Coding",
+      "description": "Use when adding or renaming a tab of a settings page (Account/Integrations/Nodes) or writing a link to one - a sub-tab's hash is its label kebab-cased (#ai-models, #access-tokens) and its panel's id; internal hooks stay namespaced.",
+      "route": "Settings pages (`/settings/account|integrations|nodes`): add or rename a tab or sub-tab, write a link into one, override a shipped view",
+      "routeNote": " (§1 layers, §2 hash)"
+    },
+    {
       "file": "Coding - AI Assistant.md",
       "category": "Coding",
       "description": "Use when building or extending the AI Assistant (DiGi.Harness tools, browser client tools, generated code, users' own models) - the model is no security boundary, access is set per account (off by default), host-only sign-in cookie, sandbox only.",

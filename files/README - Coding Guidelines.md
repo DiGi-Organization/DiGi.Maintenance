@@ -147,6 +147,7 @@ every repository in scope, when it exists. Its own scripts are indexed in `<Repo
 | `Coding - WebAPI Contracts.md` | Changing a WebAPI route/parameter/controller or writing an HTTP client. |
 | `Coding - WebAPI Simple Authorization.md` | API-key tiered authorization. |
 | `Coding - WebAPI Access Tokens.md` | Personal access tokens: accepting one on a route, a new scope, the Settings page, calling an API with one. |
+| `Coding - Settings Pages.md` | Adding or renaming a tab of a settings page or a link to one; what a sub-tab's hash is. |
 | `Coding - AI Assistant.md` | Building or extending the AI Assistant: harness tools, browser client tools, generated code, users' own models. |
 | `Coding - Deployed WebAPI.md` | Testing against `api.digiproject.uk`; which server runs what. |
 | `Coding - Browser Testing.md` | Verifying interactive front-end behaviour in a real browser. |
