@@ -11,7 +11,8 @@
     1. Refuses to go on until every listed file of every site is there and unchanged, so a folder that is still being
        synchronized is never installed.
     2. Lists what changes. With -Preview it stops here. A site without a change is not restarted.
-    3. For one site after the other: stops its application pool, copies the new and changed files and compares them with the
+    3. For one site after the other: stops its application pool, waits until no file to be changed is in use (when one stays
+       in use, nothing is changed), copies the new and changed files and compares them with the
        list, removes old program files (*.dll, *.exe, *.pdb, *.deps.json, *.runtimeconfig.json) that the new version does not
        have, starts the pool again, also after a failure, and asks the site for its first page on this server.
 
@@ -86,6 +87,40 @@ function Stop-Pool {
     while ((Get-PoolState $Pool) -ne "Stopped" -or (& $AppCmd list wp "/apppool.name:$Pool" /text:WP.NAME)) {
         if ((Get-Date) -ge $deadline) {
             throw "The application pool '$Pool' did not stop within 120 s."
+        }
+
+        Start-Sleep -Milliseconds 500
+    }
+}
+
+# Throws while a file to be changed is in use, after waiting for it: a program that says it has stopped can hold its files
+# a little longer. Checked before the first change, so that no mix of old and new files is left behind.
+function Wait-Unlocked {
+    param([string]$Directory, [string[]]$RelativePaths)
+
+    $deadline = (Get-Date).AddSeconds(60)
+    $paths = @($RelativePaths | ForEach-Object { Join-Path $Directory $_ } | Where-Object { Test-Path -LiteralPath $_ })
+    while ($true) {
+        $paths = @($paths | Where-Object {
+            $path = $_
+            try {
+                [System.IO.File]::Open($path, "Open", "Write", "None").Dispose()
+                $false
+            }
+            catch [System.IO.IOException] {
+                $true
+            }
+            catch [System.UnauthorizedAccessException] {
+                -not (Get-Item -LiteralPath $path -Force).IsReadOnly
+            }
+        })
+        if ($paths.Count -eq 0) {
+            return
+        }
+
+        if ((Get-Date) -ge $deadline) {
+            $names = @(Get-Process | Where-Object { @($_.Path) + @($_.Modules.FileName) -like "$([WildcardPattern]::Escape($Directory))\*" } | ForEach-Object { "$($_.ProcessName) ($($_.Id))" })
+            throw "$($paths.Count) file(s) are in use, for example $($paths[0]). Programs that run from this folder: $(if ($names) { $names -join ', ' } else { 'none found' })."
         }
 
         Start-Sleep -Milliseconds 500
@@ -274,11 +309,14 @@ foreach ($update in $updates) {
 
     # A pool that was stopped before stays so.
     $isFailed = $false
+    $isChanged = $false
     $pools_Started = @()
     try {
         $pools_Started = @($update.Pools | Where-Object { (Get-PoolState $_) -eq "Started" })
         Write-Host "$($update.Name): stopping the application pool $($update.Pools -join ', ')..."
         $update.Pools | ForEach-Object { Stop-Pool $_ }
+        Wait-Unlocked -Directory $update.Directory -RelativePaths ($update.Copies + $update.Removals)
+        $isChanged = $true
 
         foreach ($relativePath in $update.Copies) {
             $path = Join-Path $update.Directory $relativePath
@@ -299,7 +337,7 @@ foreach ($update in $updates) {
     }
     catch {
         $isFailed = $true
-        Write-Host "$($update.Name): the update stopped half way: $($_.Exception.Message)" -ForegroundColor Red
+        Write-Host "$($update.Name): $(if ($isChanged) { 'the update stopped half way' } else { 'nothing was changed' }): $($_.Exception.Message)" -ForegroundColor Red
         Write-Host "Run the script again once the cause is gone." -ForegroundColor Red
     }
 
