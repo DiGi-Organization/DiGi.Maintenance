@@ -10,7 +10,7 @@ Configuration settings for maintenance scripts are stored in relative configurat
 Copy `files/Directories.conf` to `user files/Directories.conf` and configure the target path variables:
 - `SOFTWARE_DIRECTORY`: Target directory for software output binary synchronization (used by `Deploy.ps1`).
 - `USER_FILES_BACKUP_DIRECTORY`: Target directory for copying and restoring repository `user files` folders (used by `CopyUserFiles.ps1`).
-- `NODE_RELEASE_BACKUP_DIRECTORY`: Where `Deploy.ps1 -NodeRelease` keeps a copy of each DiGi Node release, one folder per version. Choose a folder that leaves the machine, outside `SOFTWARE_DIRECTORY`. Empty or missing: a warning and no backup.
+- `NODE_RELEASE_BACKUP_DIRECTORY`: Where `DiGi.Node/Scripts/DeployNodeRelease.ps1` keeps a copy of each DiGi Node release, one folder per version. Choose a folder that leaves the machine, outside `SOFTWARE_DIRECTORY`. Empty or missing: a warning and no backup.
 - `GLOBAL_AGENTS_FILE`: Path to a machine-global `AGENTS.md` outside the workspace, refreshed from the AI Guidelines by `UpdateAgents.ps1`. Leave empty to skip that step.
 - `INCLUDE_YEAR_BUILT_PREDICTION_EXTENSION`: Opt-in (`true`, `1` or `yes`; anything else is off). Assembles the Year Built prediction runner and its `model.pt` into the tray application's bin (`Deploy.ps1`). Set it only on a machine that deploys to an ML-capable host.
 - `INCLUDE_LAYA_MODELS`: Opt-in, parsed the same way. Deploys the Laya runtime package and released checkpoints to `SOFTWARE_DIRECTORY\DiGi.Laya` with `DiGi.Laya/Scripts/DeployLaya.ps1` after the software syncs (`Deploy.ps1`).
@@ -34,9 +34,9 @@ run it (`Maintenance - Scripts.md` §8). Paths are relative to the workspace roo
 | Index | Scripts |
 |---|---|
 | `DiGi.Laya/Scripts/README.md` | `DeployLaya.ps1`, `InstallPythonEnvironment.ps1` |
-| `DiGi.WebAPI.WindowsService/Scripts/README.md` | `UpdateWebAPIService.ps1` |
+| `DiGi.WebAPI.WindowsService/Scripts/README.md` | `DeployWebAPIService.ps1`, `UpdateWebAPIService.ps1` |
 | `DiGi.GIS.WebAPI/Scripts/README.md` | `CheckBuildingDataColumns.ps1`, `SummarizeAddressPointImportLog.ps1` |
-| `DiGi.Node/Scripts/README.md` | `CheckNodePackage.ps1`, `NewNodeReleaseKey.ps1`, `PackNode.ps1`, `PublishNode.ps1`, `PublishNodePackage.ps1`, `PublishNodeRelease.ps1`, `SetupNodeDatabase.ps1`, `SignNodePackage.ps1`, `SignNodeRelease.ps1`, `UploadNodePackage.ps1` |
+| `DiGi.Node/Scripts/README.md` | `CheckNodePackage.ps1`, `DeployNodeRelease.ps1`, `NewNodeReleaseKey.ps1`, `PackNode.ps1`, `PublishNode.ps1`, `PublishNodePackage.ps1`, `PublishNodeRelease.ps1`, `SetupNodeDatabase.ps1`, `SignNodePackage.ps1`, `SignNodeRelease.ps1`, `UploadNodePackage.ps1` |
 | `DiGi.GIS.PostgreSQL/Scripts/README.md` | `ExplainAddressPointSearch.ps1`, `ExplainOrtoDatasRetire.ps1` |
 
 ---
@@ -171,13 +171,9 @@ PowerShell -ExecutionPolicy Bypass -File ".\Deploy.ps1" -RemoveLogs:$false
 # Trial: another folder instead of SOFTWARE_DIRECTORY
 PowerShell -ExecutionPolicy Bypass -File ".\Deploy.ps1" -SkipBuild -SoftwareDirectory "<Folder>"
 ```
-The settings of DiGi Node (`extensions\node\Node.json`, `NodeAdmin.json`) never reach the software directory: they belong to the server. It gets the committed files as `*.default.json`, the script `Scripts\UpdateWebAPIService.ps1` (from `DiGi.WebAPI.WindowsService/Scripts`), and `DiGi.WebAPI.WindowsService.sha256`, the list of the service's files. When a file or an extension did not arrive whole, no list is written.
+The Web API service is copied by `DiGi.WebAPI.WindowsService/Scripts/DeployWebAPIService.ps1`, which bodyplan's `Deploy.ps1` calls too: it keeps the settings of DiGi Node out and lists the files for the update on the server (`DiGi.WebAPI.WindowsService/Scripts/README.md`).
 
-### Put a Release of DiGi Node into the Software Directory
-`Deploy.ps1 -NodeRelease` copies only the signed release from `DiGi.Node.UI\releases\stable` to `SOFTWARE_DIRECTORY\DiGi.Node.Releases`, with `DiGi.Node/Scripts/PublishNodeRelease.ps1`, which then runs on the server. It builds nothing and synchronizes nothing else. It then copies the whole folder `releases\stable` to `NODE_RELEASE_BACKUP_DIRECTORY\<version>`, compares every file by hash (a failed backup exits 1). After a backup that passed, only the two newest version folders stay. See `DiGi.Node/Scripts/README.md`.
-```powershell
-pwsh -NoProfile -ExecutionPolicy Bypass -File ".\Deploy.ps1" -NodeRelease
-```
+A signed release of DiGi Node is no part of this script: `DiGi.Node/Scripts/DeployNodeRelease.ps1`.
 
 ### Copy User Files
 Backs up each DiGi repository's `user files` folder to the destination as `<destination>\<repository>\user files`, or restores them from the destination into the workspace with `-Reverse` (alias `-Restore`). It iterates the top-level `DiGi.*` repositories under the workspace root, so a nested `bin\user files` is never touched; repositories without a `user files` folder are skipped; the top-level `reports` folder is never copied. It is a copy, not a mirror - files deleted at the source remain at the destination. The destination is `-Destination`, or `USER_FILES_BACKUP_DIRECTORY` in `user files/Directories.conf` when the parameter is omitted (neither set exits 1). On restore, a destination folder for a repository that is not in the workspace (for example bodyplan) is reported, not created. Exit codes: 0 success, 1 nothing was copied or restored or a copy failed, 2 invalid invocation (no `DiGi.*` repository under `-Root`).

@@ -140,8 +140,9 @@ public static bool IsAuthorized(this DiagnosticsConfiguration? diagnosticsConfig
 - **Committed default** `files/WebAPI_[Feature].conf` ships deny-by-default (`Enabled=false`, `Key=""`); the **secret**
   lives in `user files/WebAPI_[Feature].conf`, which overrides it in `bin` (copy targets and `.gitignore`:
   `Coding - General.md` §3).
-- `Deploy.ps1` syncs extensions into `DiGi.WebAPI.WindowsService\bin\extensions\*`, then that `bin` to
-  `SOFTWARE_DIRECTORY\DiGi.WebAPI.WindowsService`. `SyncDirectory.ps1` keeps top-level `*.conf` that exist only on the
+- `Deploy.ps1` syncs extensions into `DiGi.WebAPI.WindowsService\bin\extensions\*`, then `DeployWebAPIService.ps1` copies that `bin` to
+  `SOFTWARE_DIRECTORY\DiGi.WebAPI.WindowsService`, without `Node.json` and `NodeAdmin.json` (`Maintenance - Scripts.md` §4).
+  Every other conf travels: `SyncDirectory.ps1` keeps top-level `*.conf` that exist only on the
   target, but a conf the source carries **overwrites** it — the deployed secret then travels from a workstation. Prefer the
   production key on the server (or `DIGI_DIAGNOSTICS_KEY`), out of the build output.
 
