@@ -152,11 +152,13 @@ curl.exe -s -H "key: <key>" "https://api.digiproject.uk/information/endpoints?in
 | Role | Runs | Reached through |
 |---|---|---|
 | **Database server** (separate, stronger) | production PostgreSQL; `DiGi.WebAPI.WindowsService` with the GIS Web API and `extensions\*`; deployed tools (`bodyplan.Importer`, the tray application). **No development tooling** — no Visual Studio, source, builds or xUnit | `https://api.digiproject.uk` |
-| **Web server** | `DiGi.GIS.WebAPI.UI` and `DiGi.WebAPI.UI` (the JSON 3D View host, sign-in through `DiGi.User.WebAPI.UI`) under IIS; no development tooling | `https://gis.digiproject.uk`, `https://digi.digiproject.uk` |
+| **Web server** | `DiGi.GIS.WebAPI.UI` and `DiGi.WebAPI.UI` (the JSON 3D View host, sign-in through `DiGi.User.WebAPI.UI`) and `bodyplan.WebAPI.UI` under IIS; no development tooling | `https://gis.digiproject.uk`, `https://digi.digiproject.uk` |
 | **Edge proxy** (Cloudflare, Free plan) | Cloudflare in front of every public host: TLS to clients, gzip/Brotli compression of responses, its own error and challenge pages | every public hostname; responses carry `Server: cloudflare` and `CF-Ray` |
 | **Reverse proxy** (Raspberry Pi on the LAN) | nginx on 80/443: TLS for every public host (Let's Encrypt, certbot webroot), routed by SNI to the database server (`api`), the web server (`gis`, `bodyplan`) and others; Nextcloud (`cloud`) on Apache behind it on loopback | every public hostname; the backends see only its LAN address |
 | **Development / test machines** | editing, builds, `DiGi.Test`, development databases behind `*.conf` | — never production (`Coding - PostgreSQL.md` §6) |
 
+Both servers are updated from the synchronized software folder by a script in its `Scripts`:
+`ALIWAVA\UpdateWebAPIService.ps1` on the database server, `AWOW\UpdateWebSites.ps1` on the web server (`Maintenance - Scripts.md` §4).
 The tray application (`DiGi.GIS.PostgreSQL.UI`) is installed on **both** servers; a task runs where it was started.
 - **Cloudflare's Free plan sets hard limits in front of every host** (owner decision 2026-12-17, DiGi.Node Q8). A
   request body above **100 MB** gets Cloudflare's **413**; an origin that sends no response byte within **100 s** gets
