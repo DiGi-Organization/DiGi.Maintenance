@@ -178,6 +178,13 @@ $DeploymentUnits = @(
 		Ignore  = @()
 	},
 	@{
+		# The operator program of DiGi Node (WinExe), in a folder of its own.
+		Name    = "DiGi.Node.Admin"
+		Path    = "DiGi.Node.UI\bin\Admin"
+		Recurse = $false
+		Ignore  = @()
+	},
+	@{
 		# The worker of DiGi Node, in the folder of the tray, with the package of the self-check it runs.
 		# A package gets the base library and DiGi.Node.Runtime, nothing else (DiGi.Node 03 section 2).
 		Name       = "DiGi.Node.Worker"
