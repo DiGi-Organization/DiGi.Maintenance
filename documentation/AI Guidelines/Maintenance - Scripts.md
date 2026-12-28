@@ -35,7 +35,7 @@ Key=value files, git-ignored, templates in `files/`. A missing key behaves one o
 
 | File | Keys | Used by |
 |---|---|---|
-| `Directories.conf` | `SOFTWARE_DIRECTORY`, `USER_FILES_BACKUP_DIRECTORY`, `GLOBAL_AGENTS_FILE`, `INCLUDE_YEAR_BUILT_PREDICTION_EXTENSION`, `INCLUDE_LAYA_MODELS`, `LAYA_MODELS_DIRECTORY` | `Deploy.ps1`, `CopyUserFiles.ps1`, `UpdateAgents.ps1`, `DiGi.Laya/Scripts/DeployLaya.ps1` |
+| `Directories.conf` | `SOFTWARE_DIRECTORY`, `USER_FILES_BACKUP_DIRECTORY`, `GLOBAL_AGENTS_FILE`, `INCLUDE_YEAR_BUILT_PREDICTION_EXTENSION`, `INCLUDE_LAYA_MODELS`, `LAYA_MODELS_DIRECTORY`, `NODE_RELEASE_BACKUP_DIRECTORY` | `Deploy.ps1`, `CopyUserFiles.ps1`, `UpdateAgents.ps1`, `DiGi.Laya/Scripts/DeployLaya.ps1` |
 | `WebAPI_Diagnostics.conf` | diagnostic key | `InvestigateServer.ps1` (`-Key` overrides) |
 | `Node_WebAPI.conf` | `HostUri`, `Key` (one server; no template) | `DiGi.Node/Scripts/UploadNodePackage.ps1` |
 | `LocalModelServer.conf` | `LMS_BASE`, `LMS_MODEL`, `LMS_CPU_THREADS`, `LMS_CLIENT_PROMPT_BUDGET`, `LMS_OUTPUT_RESERVE`, `LMS_OVERHEAD`, `LMS_SESSION_ROOT` (an environment variable of the same name overrides; all optional) | `LocalModelServer.ps1` (`Maintenance - Local Model Server.md`) |

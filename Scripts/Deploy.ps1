@@ -49,6 +49,9 @@
 .PARAMETER NodeRelease
     Copies only the signed release of DiGi Node, from DiGi.Node.UI\releases\stable to SOFTWARE_DIRECTORY\DiGi.Node.Releases.
     Nothing is built and nothing else is synchronized. On the server DiGi.Node's PublishNodeRelease.ps1 takes it from there.
+    Then the whole folder releases\stable is copied to <NODE_RELEASE_BACKUP_DIRECTORY>\<version> ('user files/Directories.conf')
+    and every file is compared by hash. Without the key there is a warning and no backup; a failed backup exits 1.
+    Nothing in the backup directory is deleted.
 
 .PARAMETER RemoveLogs
     If true (default), removes 'logs' directories and *.log files from directories copied to the software directory after synchronization.
@@ -95,6 +98,7 @@ $softwareDir = ""
 $includeYearBuiltPredictionExtension = $false
 $includeLayaModels = $false
 $layaModelsDir = ""
+$nodeReleaseBackupDir = ""
 
 if (Test-Path $confPath) {
     foreach ($line in Get-Content $confPath) {
@@ -120,6 +124,9 @@ if (Test-Path $confPath) {
             }
             if ($key -eq "LAYA_MODELS_DIRECTORY") {
                 $layaModelsDir = $val
+            }
+            if ($key -eq "NODE_RELEASE_BACKUP_DIRECTORY") {
+                $nodeReleaseBackupDir = $val
             }
         }
     }
@@ -155,6 +162,33 @@ if ($NodeRelease) {
 
     Copy-Item -LiteralPath $path_PublishNodeRelease -Destination $path_Scripts -Force
     Write-Host "When the folder is synchronized, run Scripts\PublishNodeRelease.ps1 on the server." -ForegroundColor Cyan
+
+    # The whole folder, not only what is published: the next small update package is made from it.
+    if ([string]::IsNullOrWhiteSpace($nodeReleaseBackupDir)) {
+        Write-Warning "NODE_RELEASE_BACKUP_DIRECTORY is not set in Directories.conf - the release is not backed up."
+        exit 0
+    }
+
+    try {
+        $stableDir = "$baseDir\DiGi.Node.UI\releases\stable"
+        $version = (Get-Content -LiteralPath "$stableDir\release.json" -Raw -ErrorAction Stop | ConvertFrom-Json).Version
+        $backupDir = Join-Path $nodeReleaseBackupDir $version -ErrorAction Stop
+        New-Item -ItemType Directory -Path $backupDir -Force -ErrorAction Stop | Out-Null
+        Copy-Item -Path "$stableDir\*" -Destination $backupDir -Recurse -Force -ErrorAction Stop
+
+        $files = @(Get-ChildItem -LiteralPath $stableDir -File -Recurse -ErrorAction Stop)
+        foreach ($file in $files) {
+            $path_Backup = Join-Path $backupDir $file.FullName.Substring($stableDir.Length + 1)
+            if ((Get-FileHash -LiteralPath $file.FullName -ErrorAction Stop).Hash -ne (Get-FileHash -LiteralPath $path_Backup -ErrorAction Stop).Hash) {
+                throw "'$path_Backup' differs from the original."
+            }
+        }
+    } catch {
+        Write-Host "The release is copied, but NOT backed up: $_" -ForegroundColor Red
+        exit 1
+    }
+
+    Write-Host "Release $version is backed up: $($files.Count) files in $backupDir" -ForegroundColor Green
     exit 0
 }
 
