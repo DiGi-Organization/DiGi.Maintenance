@@ -51,7 +51,7 @@
     Nothing is built and nothing else is synchronized. On the server DiGi.Node's PublishNodeRelease.ps1 takes it from there.
     Then the whole folder releases\stable is copied to <NODE_RELEASE_BACKUP_DIRECTORY>\<version> ('user files/Directories.conf')
     and every file is compared by hash. Without the key there is a warning and no backup; a failed backup exits 1.
-    Nothing in the backup directory is deleted.
+    After a backup that passed, version folders older than the two newest are deleted from the backup directory.
 
 .PARAMETER RemoveLogs
     If true (default), removes 'logs' directories and *.log files from directories copied to the software directory after synchronization.
@@ -189,6 +189,21 @@ if ($NodeRelease) {
     }
 
     Write-Host "Release $version is backed up: $($files.Count) files in $backupDir" -ForegroundColor Green
+
+    # The two newest backups stay: each holds all the packages the folder had. Only version folders with a release are removed.
+    try {
+        Get-ChildItem -LiteralPath $nodeReleaseBackupDir -Directory -ErrorAction Stop |
+            Where-Object { $_.Name -match '\A\d+\.\d+\.\d+\z' -and (Test-Path -LiteralPath (Join-Path $_.FullName "release.json")) } |
+            Sort-Object { [version]$_.Name } -Descending |
+            Select-Object -Skip 2 |
+            Where-Object { $_.Name -ne $version } |
+            ForEach-Object {
+                Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction Stop
+                Write-Host "  removed the older backup $($_.Name)"
+            }
+    } catch {
+        Write-Warning "An older backup could not be removed: $_"
+    }
     exit 0
 }
 

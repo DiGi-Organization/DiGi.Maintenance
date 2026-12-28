@@ -174,7 +174,7 @@ PowerShell -ExecutionPolicy Bypass -File ".\Deploy.ps1" -SkipBuild -SoftwareDire
 The settings of DiGi Node (`extensions\node\Node.json`, `NodeAdmin.json`) never reach the software directory: they belong to the server. It gets the committed files as `*.default.json`, the script `Scripts\UpdateWebAPIService.ps1` (from `DiGi.WebAPI.WindowsService/Scripts`), and `DiGi.WebAPI.WindowsService.sha256`, the list of the service's files. When a file or an extension did not arrive whole, no list is written.
 
 ### Put a Release of DiGi Node into the Software Directory
-`Deploy.ps1 -NodeRelease` copies only the signed release from `DiGi.Node.UI\releases\stable` to `SOFTWARE_DIRECTORY\DiGi.Node.Releases`, with `DiGi.Node/Scripts/PublishNodeRelease.ps1`, which then runs on the server. It builds nothing and synchronizes nothing else. It then copies the whole folder `releases\stable` to `NODE_RELEASE_BACKUP_DIRECTORY\<version>`, compares every file by hash (a failed backup exits 1) and deletes nothing there. See `DiGi.Node/Scripts/README.md`.
+`Deploy.ps1 -NodeRelease` copies only the signed release from `DiGi.Node.UI\releases\stable` to `SOFTWARE_DIRECTORY\DiGi.Node.Releases`, with `DiGi.Node/Scripts/PublishNodeRelease.ps1`, which then runs on the server. It builds nothing and synchronizes nothing else. It then copies the whole folder `releases\stable` to `NODE_RELEASE_BACKUP_DIRECTORY\<version>`, compares every file by hash (a failed backup exits 1). After a backup that passed, only the two newest version folders stay. See `DiGi.Node/Scripts/README.md`.
 ```powershell
 pwsh -NoProfile -ExecutionPolicy Bypass -File ".\Deploy.ps1" -NodeRelease
 ```
