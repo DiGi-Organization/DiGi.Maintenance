@@ -35,7 +35,7 @@ Key=value files, git-ignored, templates in `files/`. A missing key behaves one o
 
 | File | Keys | Used by |
 |---|---|---|
-| `Directories.conf` | `SOFTWARE_DIRECTORY`, `USER_FILES_BACKUP_DIRECTORY`, `GLOBAL_AGENTS_FILE`, `INCLUDE_YEAR_BUILT_PREDICTION_EXTENSION`, `INCLUDE_LAYA_MODELS`, `LAYA_MODELS_DIRECTORY` | `Deploy.ps1`, `CopyUserFiles.ps1`, `UpdateAgents.ps1`, `DiGi.Laya/Scripts/DeployLaya.ps1` |
+| `Directories.conf` | `SOFTWARE_DIRECTORY`, `USER_FILES_BACKUP_DIRECTORY`, `GLOBAL_AGENTS_FILE`, `INCLUDE_YEAR_BUILT_PREDICTION_EXTENSION`, `INCLUDE_LAYA_MODELS`, `LAYA_MODELS_DIRECTORY`, `NODE_RELEASE_BACKUP_DIRECTORY` | `Deploy.ps1`, `CopyUserFiles.ps1`, `UpdateAgents.ps1`, `DiGi.Laya/Scripts/DeployLaya.ps1`, `DiGi.Node/Scripts/DeployNodeRelease.ps1` |
 | `WebAPI_Diagnostics.conf` | diagnostic key | `InvestigateServer.ps1` (`-Key` overrides) |
 | `Node_WebAPI.conf` | `HostUri`, `Key` (one server; no template) | `DiGi.Node/Scripts/UploadNodePackage.ps1` |
 | `LocalModelServer.conf` | `LMS_BASE`, `LMS_MODEL`, `LMS_CPU_THREADS`, `LMS_CLIENT_PROMPT_BUDGET`, `LMS_OUTPUT_RESERVE`, `LMS_OVERHEAD`, `LMS_SESSION_ROOT` (an environment variable of the same name overrides; all optional) | `LocalModelServer.ps1` (`Maintenance - Local Model Server.md`) |
@@ -64,6 +64,10 @@ They walk `Get-ChildItem -Directory -Filter "DiGi.*"` under the workspace root (
 - **`Deploy.ps1`** builds (unless `-SkipBuild`; a failed build copies nothing), syncs `bin` closures to
   `SOFTWARE_DIRECTORY`, purges `logs` from destinations unless `-RemoveLogs:$false`. Opt-ins:
   `INCLUDE_YEAR_BUILT_PREDICTION_EXTENSION` (`Coding - YOLO.md` §5), `INCLUDE_LAYA_MODELS` (`Coding - Laya.md` §5).
+- **`DiGi.WebAPI.WindowsService/Scripts/DeployWebAPIService.ps1`** is the only way the service reaches `SOFTWARE_DIRECTORY`;
+  this `Deploy.ps1` and bodyplan's call it after copying their extensions into `bin\extensions`. **Never sync the service's
+  `bin` there directly:** it holds `extensions\node\NodeAdmin.json` with the operator key, and the server refuses a folder
+  that differs from its list.
 - **DiGi Node** has its scripts in `DiGi.Node/Scripts` (index: its `README.md`); the `*Node*` scripts below are there.
 - **`PublishNode.ps1`** publishes DiGi Node self-contained into `DiGi.Node.UI\publish` (never into `bin`); run it before the
   facts of `DiGi.Node.UI.xUnit` that start the shipped worker, and again after a change to the worker, the tray or
@@ -72,9 +76,10 @@ They walk `Get-ChildItem -Directory -Filter "DiGi.*"` under the workspace root (
   run them with a release key, and never ask for a passphrase.
 - **`DiGi.WebAPI.WindowsService/Scripts/UpdateWebAPIService.ps1`** runs on the server and installs the service from the
   software directory, only when every file matches `DiGi.WebAPI.WindowsService.sha256`. `extensions\node\Node.json` and `NodeAdmin.json` belong to the
-  server: `Deploy.ps1` ships only `*.default.json`, and nothing overwrites them (DiGi.Node D98).
-- **`PublishNodeRelease.ps1`** copies a signed DiGi Node release, on the server and for `Deploy.ps1 -NodeRelease`: it
-  checks every file first and copies `release.json` last, because Nextcloud keeps no order.
+  server: `DeployWebAPIService.ps1` ships only `*.default.json`, and nothing overwrites them (DiGi.Node D98).
+- **`DeployNodeRelease.ps1`** (was `Deploy.ps1 -NodeRelease`, now an error) copies a signed DiGi Node release to
+  `SOFTWARE_DIRECTORY` and backs it up. It calls **`PublishNodeRelease.ps1`**, which also runs on the server: that one checks
+  every file first and copies `release.json` last, because Nextcloud keeps no order.
 - **`PublishNodePackage.ps1`** builds and packs a DiGi Node package from a project and its `NodePackage.json`;
   `CheckNodePackage.ps1` refuses it when an assembly is missing or belongs to ASP.NET Core or Windows Desktop.
   A step declares `Inputs`, `Outputs` and `Tools` there; the script writes `TypeNames` itself and refuses an output type
