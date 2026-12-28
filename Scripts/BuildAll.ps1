@@ -64,6 +64,8 @@ $solutionOrder = @(
 	"DiGi.Geometry.PointCloud\DiGi.Geometry.PointCloud.slnx",
 	"DiGi.GLTF\DiGi.GLTF.slnx",
 	"DiGi.WebAPI\DiGi.WebAPI.slnx",
+	# DiGi.User.WebAPI reaches DiGi.WebAPI and DiGi.User.PostgreSQL, and never the private DiGi.Node (DiGi.User.WebAPI#14).
+	"DiGi.User.WebAPI\DiGi.User.WebAPI.slnx",
 	"DiGi.GLTF.WebAPI\DiGi.GLTF.WebAPI.slnx",
 	"DiGi.Harness\DiGi.Harness.slnx",
 	"DiGi.Harness.WebAPI\DiGi.Harness.WebAPI.slnx",
@@ -101,9 +103,8 @@ $solutionOrder = @(
 	# DiGi.Node.PostgreSQL reaches DiGi.PostgreSQL and DiGi.Serilog by HintPath, and DiGi.Node.WebAPI reaches DiGi.WebAPI
 	# and, for the steps server.gis.*, DiGi.GIS.PostgreSQL(.Solar) and DiGi.GIS.Analytical.Solar (DiGi.Node#15), and for the
 	# accounts DiGi.User and DiGi.User.PostgreSQL (DiGi.Node#52).
-	# DiGi.User.WebAPI (DiGi.User.WebAPI#11) and DiGi.Node.UI reach DiGi.Node.
+	# DiGi.Node.UI reaches DiGi.Node.
 	"DiGi.Node\DiGi.Node.slnx",
-	"DiGi.User.WebAPI\DiGi.User.WebAPI.slnx",
 	"DiGi.Node.UI\DiGi.Node.UI.slnx",
 	"DiGi.GIS.SQLite\DiGi.GIS.SQLite.slnx",
 	"DiGi.GIS.WebAPI\DiGi.GIS.WebAPI.slnx",
