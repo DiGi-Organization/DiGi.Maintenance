@@ -10,7 +10,7 @@ The open building datasets compared with BDOT10k in paper 01 are in §2.1 (DiGi-
 
 | Field | Value |
 |---|---|
-| Checked | 2026-10-23; open building datasets (§2.1) 2026-11-07 |
+| Checked | 2026-10-23; open building datasets (§2.1) 2026-11-07; Budynki3D 2026-12-29 |
 | Current use | open source (GPL-3.0), public repositories, non-commercial; commercial use of some parts is not planned but not excluded |
 | Open items | §5 |
 | EPW source | energyplus.net weather pages (confirmed by the maintainer, 2026-10-23) |
@@ -29,7 +29,7 @@ empty licence field for every repository - read the per-repository endpoint inst
 | PRG (unit boundaries, address points) | GUGiK | as above - art. 40a(2)(1)(a) | as above | 2026-10-23 | as above |
 | Orthophoto (WMS `StandardResolutionTime`) | GUGiK | as above - art. 40a(2)(1)(e) | [ORTO WMS](https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WMS/StandardResolutionTime) | 2026-10-23 | as above |
 | Terrain model (`GetHByXY`) | GUGiK | as above - art. 40a(2)(1)(d) | [geoportal.gov.pl](https://www.geoportal.gov.pl/) | 2026-10-23 | as above |
-| Budynki3D, CityGML LoD1/LoD2 | GUGiK | published free of charge on the Geoportal; **not named** in art. 40a(2)(1). Closest bases: (1)(j) building identifiers, geometry and type, and (2)(b) free provision for scientific research | [modele 3D budynków](https://www.geoportal.gov.pl/pl/dane/inne-dane/modele-3d-budynkow/) | 2026-10-23 | name the source; for commercial use confirm the terms with GUGiK (§5) |
+| Budynki3D, CityGML LoD1/LoD2 | GUGiK | GUGiK's own terms for the models (*Warunki wykorzystania danych zawierających modele trójwymiarowe budynków*): public sector information, reuse by anyone without any fees or restrictions, commercial use not excluded, under the conditions in *Obligations*; CC0 1.0 for what the re-use act does not regulate. The document cites the re-use act of 2016 (Dz.U. 2018 poz. 1243), since repealed by the open data act (Dz.U. 2021 poz. 1641), and the Geoportal page does not link it; that page says the models are free and may be used for any purpose. **Not named** in art. 40a(2)(1) | [terms (PDF)](https://integracja.gugik.gov.pl/Budynki3D/GUGiK_Licencja_na_Budynki3D.pdf), [modele 3D budynków](https://www.geoportal.gov.pl/pl/dane/inne-dane/modele-3d-budynkow/) | 2026-12-29 | when the data is passed on or published, processed or not: name the Główny Geodeta Kraju as holder and www.geoportal.gov.pl as source; give the date it was obtained; if processed, say what was changed and how; say it is not a public register, is for information only and gives no ground for a claim against the Główny Geodeta Kraju |
 | Local Data Bank (BDL API) | GUS | CC BY 4.0 | [bdl.stat.gov.pl](https://bdl.stat.gov.pl/) | 2026-10-22 | attribution |
 | NSP 2021, subject `P4386` "Mieszkania zamieszkane wg okresu budowy budynku" (`G645`, `K31`), level 6 (gmina), year 2021 | GUS (via BDL API) | CC BY 4.0 (as the BDL row above) | [bdl.stat.gov.pl](https://bdl.stat.gov.pl/) | 2026-11-19 | attribution: GUS, NSP 2021, via BDL |
 | NSP 2021 population in a 1 km grid | GUS (Geostatistics Portal, INSPIRE ATOM) | portal terms: access "public and free of charge"; no licence or attribution clause named | [portal.geo.stat.gov.pl](https://portal.geo.stat.gov.pl/en/terms-and-conditions/) | 2026-10-23 | name GUS as the source |
@@ -111,14 +111,14 @@ What changes depends on the form:
 
 | Form | GPL-3.0 code incl. Emgu.CV (GPL) | ultralytics / detector (AGPL) | TLM2000 | Geodetic data |
 |---|---|---|---|---|
-| **Paid web service** (nothing distributed to the customer) | no obligation beyond the licence: GPL is triggered by distribution, not by network use | source of the AGPL parts must be offered to the service's users - or buy an **Ultralytics Enterprise** licence, or retrain on an Apache-2.0 detector (e.g. RT-DETR, D-FINE) | **written consent** of the author | free, attribution; Budynki3D terms to confirm (§5) |
+| **Paid web service** (nothing distributed to the customer) | no obligation beyond the licence: GPL is triggered by distribution, not by network use | source of the AGPL parts must be offered to the service's users - or buy an **Ultralytics Enterprise** licence, or retrain on an Apache-2.0 detector (e.g. RT-DETR, D-FINE) | **written consent** of the author | free, attribution; Budynki3D with the notice of §2 |
 | **Distributed closed software** (desktop / tray application sold) | own code: the copyright holder may dual-license it; Emgu.CV: **commercial licence** or replace with an Apache-2.0 binding (e.g. OpenCvSharp); LGPL parts (SolarCalculator, ProjNET) stay separate replaceable assemblies | as above | as above | as above |
 
 Keeping image processing behind `DiGi.Emgu.CV` / `DiGi.GIS.Emgu.CV` and inference behind `DiGi.YOLO.ONNX` keeps both replaceable without touching the rest of the system.
 
 ### 4.3 Derived data
 
-Derived building-level values released by the project (paper 11: occupancy, first-appearance year, envelope areas, irradiation and the typology classes) are published under **CC BY 4.0** (decided by the maintainer, 2026-10-23). The release names its sources as the geodetic law and the GUS terms require (GUGiK: BDOT10k, PRG, orthophoto, terrain model, Budynki3D; GUS), states which values are estimates, and does not include weather files: values that depend on weather are computed from the IMGW-family files (CC0 source), not from IWEC.
+Derived building-level values released by the project (paper 11: occupancy, first-appearance year, envelope areas, irradiation and the typology classes) are published under **CC BY 4.0** (decided by the maintainer, 2026-10-23). The release names its sources as the geodetic law and the GUS terms require (GUGiK: BDOT10k, PRG, orthophoto, terrain model, Budynki3D; GUS), states which values are estimates, and does not include weather files: values that depend on weather are computed from the IMGW-family files (CC0 source), not from IWEC. Where values come from Budynki3D, the release also carries the notice of §2.
 
 ### 4.4 Open building datasets: CC BY 4.0 does not cover ODbL joins
 
@@ -131,7 +131,7 @@ The CC BY 4.0 release of §4.3 **cannot cover object-level data joined with an O
 ## 5. Open items
 
 1. ~~**IWEC sample file in public repositories**~~ - resolved 2026-10-23 (DiGi-Organization/DiGi.Test#4): `POL_Warsaw.123750_IWEC.epw` replaced in `DiGi.Test/files` and `DiGi.EPW/documentation/samples` by `POL_MZ_Warszawa-Chopina.Intl.AP.123750_IMGW.epw` (same station, CC0 source). The IWEC file remains in the git history of both repositories; removing it would need a history rewrite.
-2. **Budynki3D legal basis** - before a commercial use, ask GUGiK which provision of art. 40a covers the models.
+2. **Budynki3D terms** - GUGiK's terms (§2) allow reuse. Open: confirm with GUGiK (foto@gugik.gov.pl) that they are still in force, as they cite a repealed act, and show their notice wherever the models, or data derived from them, are passed on or published.
 3. **DBSM R2025 licence conflict** - `copyright.txt` (CC BY 4.0) and `licenseODbL.txt` (ODbL) disagree. The register treats the release as ODbL. Ask the JRC (DBSM contact) which one governs before releasing any object-level DBSM derivative.
 4. **GHS-OBAT licence** - the provider states CC BY 4.0 only, although the geometry and identifiers come from ODbL Overture 2024-07-22.0. Confirm with the JRC (GHSL) whether the per-building files carry ODbL obligations. Until then, keep object-level GHS-OBAT joins under ODbL (§4.4).
 5. **EnergyPlus name in a repository name** - clause (4) of the EnergyPlus licence forbids using "EnergyPlus" in a product name without the U.S. DOE's prior written consent. `DiGi.EnergyPlus` is an interface library that ships no EnergyPlus code, which reads as a reference to the software rather than a product name. Before any commercial release or package publication, confirm this reading or rename the repository.
