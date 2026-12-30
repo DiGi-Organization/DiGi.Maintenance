@@ -5,9 +5,9 @@ description: "Use when adding or changing a message, banner, warning or details 
 
 # AI Guidelines: UI Styles and Themes
 
-One look for the DiGi web pages and the DiGi Node tray application: the colour of a message, the theme values, and the
-openable details pane and the closable banner. Applies to every new or changed message, banner, notice or details pane
-in either.
+One look for the DiGi web pages and the DiGi Node tray application: the colour of a message, the theme values, the
+openable details pane, the closable banner and the buttons of a row. Applies to every new or changed message, banner,
+notice, details pane or list row in either.
 
 ## 1. Message levels
 The colour says how bad it is, the same on the web and in the tray.
@@ -23,7 +23,8 @@ The colour says how bad it is, the same on the web and in the tray.
   semibold and says what is the matter; the rest follows in the same panel.
 - Web: `createNodeMessage(level, text)` of `wwwroot/js/user.js` with the `digi-message` classes of `settings.css`
   (`DiGi.User.WebAPI.UI`). Tray: a `Border` with the style above (`DiGi.Node.UI/Themes/DiGi.xaml`).
-- A short remark at one field or row (why a button is disabled, what a saved setup differs in) is text, not a panel.
+- A short remark at one field or row (why a button is disabled) is text, not a panel.
+- A row that cannot be used says why behind an amber "!" after its name, not in a line under it (§5).
 - Success (`#28A745` on `#E2F5E9`, `digi-message-success`, `Style_Border_Banner_Success`) confirms something done. It
   says how nothing is wrong, so it is not one of the three levels; a banner of §4 may take it.
 
@@ -65,9 +66,24 @@ a line of text somewhere in the form. `showNodeBanner(level, text)` of `user.js`
 - **What has to stay in sight stays in the page**: a list of fields to check is shown by the form, and the banner only
   says where to look. So is a state that lasts (a machine that failed its check, no machine is free): a panel of §1.
 
-## 5. Where the code does not follow this yet
+## 5. Buttons of a list row (web)
+Icons, not text buttons, at the top right of the row (`.digi-node-row-actions`), so that they form columns down the list.
+
+- Order: **three dots** (`createNodeRowMenu`), the **main action** (`createNodeIconButton`), the **arrow** of §3, last.
+- Main action: what the row is for, one icon - a saved setup runs with the play icon (`resume`), as a paused run resumes.
+- Three dots: everything else, by name - for a saved setup "Open", then "Delete". What destroys comes last and asks first.
+- Every icon has a `title` and an `aria-label` that say what it does.
+- **An action that cannot be taken stays in its place, greyed** (`disabled`), never hidden, so the columns hold. Its
+  `title` says what to do first ("Open this setup first: it changed").
+- **Why the row cannot be used** is an amber "!" (`#E09100`) after its name: `createNodeHelp(name, reason)` with the
+  `error` icon and `digi-node-help-warning`. Shown on hover, keyboard focus or a tap, as the grey "?" help of a field;
+  several reasons share one mark. No warning line stays under the row.
+
+## 6. Where the code does not follow this yet
 Change these when the area is touched; do not copy them.
 - Web: the banner of a machine that failed its security check (`.digi-node-banner`) is amber; a failure is red.
 - Web: `.digi-node-warning` (a left bar, no panel) still shows other warnings.
 - Web: only Activity, Run and the saved setups use the banner; Machines, Jobs, the notification dialog and the access
   request page still write their outcomes as text.
+- Web: rows of Jobs and Machines still show Delete or Remove as a bin beside the three dots; Activity rows have text
+  buttons.
