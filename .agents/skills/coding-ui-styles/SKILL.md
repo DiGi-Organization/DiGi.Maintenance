@@ -6,7 +6,8 @@ description: "Use when adding or changing a message, banner, warning or details 
 # AI Guidelines: UI Styles and Themes
 
 One look for the DiGi web pages and the DiGi Node tray application: the colour of a message, the theme values, and the
-openable details pane. Applies to every new or changed message, banner, notice or details pane in either.
+openable details pane and the closable banner. Applies to every new or changed message, banner, notice or details pane
+in either.
 
 ## 1. Message levels
 The colour says how bad it is, the same on the web and in the tray.
@@ -23,7 +24,8 @@ The colour says how bad it is, the same on the web and in the tray.
 - Web: `createNodeMessage(level, text)` of `wwwroot/js/user.js` with the `digi-message` classes of `settings.css`
   (`DiGi.User.WebAPI.UI`). Tray: a `Border` with the style above (`DiGi.Node.UI/Themes/DiGi.xaml`).
 - A short remark at one field or row (why a button is disabled, what a saved setup differs in) is text, not a panel.
-- Success (`#28A745` on `#E2F5E9`, `Style_Border_Banner_Success`) confirms something done; it is not one of the levels.
+- Success (`#28A745` on `#E2F5E9`, `digi-message-success`, `Style_Border_Banner_Success`) confirms something done. It
+  says how nothing is wrong, so it is not one of the three levels; a banner of §4 may take it.
 
 ## 2. Theme
 - One light theme. Web custom properties are owned by `DiGi.WebAPI/wwwroot/css/digi-web.css` (edit only there; it has
@@ -48,7 +50,24 @@ A row that has more to tell opens a grey framed panel under itself, as a machine
 - Rebuild the content only when it changed, so that focus and already read names stay. On a phone the panel takes the
   whole width.
 
-## 4. Where the code does not follow this yet
+## 4. Banner: the outcome of something the user did (web)
+"All messages are marked as read.", "Imported from …", "The run was not started." - said once, above the page, instead of
+a line of text somewhere in the form. `showNodeBanner(level, text)` of `user.js`, classes `digi-banner*` of
+`settings.css`.
+
+- Place: fixed at the top centre, above the page; the newest on top, four at most; the same words replace the older one.
+- Level: `success` done, `info` done with something to do next, `warning` done only in part, `error` failed or refused.
+- Time: success and information 5 s, warning 10 s, **error until it is closed**. Pointing at a banner or focusing its
+  close button holds its time. A thin line at the bottom shows the time left (hidden under `prefers-reduced-motion`).
+- Layout: three columns - a 20 px level icon, the text (first sentence semibold), a plain 28 px cross without a border
+  or ground (a soft ground while pointed at). Icon and cross sit level with the first line of text.
+- The cross is always there, also on a banner that leaves by itself.
+- **What has to stay in sight stays in the page**: a list of fields to check is shown by the form, and the banner only
+  says where to look. So is a state that lasts (a machine that failed its check, no machine is free): a panel of §1.
+
+## 5. Where the code does not follow this yet
 Change these when the area is touched; do not copy them.
 - Web: the banner of a machine that failed its security check (`.digi-node-banner`) is amber; a failure is red.
 - Web: `.digi-node-warning` (a left bar, no panel) still shows other warnings.
+- Web: only Activity, Run and the saved setups use the banner; Machines, Jobs, the notification dialog and the access
+  request page still write their outcomes as text.
