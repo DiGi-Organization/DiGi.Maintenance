@@ -35,7 +35,7 @@ Key=value files, git-ignored, templates in `files/`. A missing key behaves one o
 
 | File | Keys | Used by |
 |---|---|---|
-| `Directories.conf` | `SOFTWARE_DIRECTORY`, `USER_FILES_BACKUP_DIRECTORY`, `GLOBAL_AGENTS_FILE`, `INCLUDE_YEAR_BUILT_PREDICTION_EXTENSION`, `INCLUDE_LAYA_MODELS`, `LAYA_MODELS_DIRECTORY`, `NODE_RELEASE_BACKUP_DIRECTORY` | `Deploy.ps1`, `CopyUserFiles.ps1`, `UpdateAgents.ps1`, `DiGi.Laya/Scripts/DeployLaya.ps1`, `DiGi.Node/Scripts/DeployNodeRelease.ps1` |
+| `Directories.conf` | `SOFTWARE_DIRECTORY`, `USER_FILES_BACKUP_DIRECTORY`, `GLOBAL_AGENTS_FILE`, `INCLUDE_YEAR_BUILT_PREDICTION_EXTENSION`, `INCLUDE_LAYA_MODELS`, `LAYA_MODELS_DIRECTORY`, `NODE_RELEASE_BACKUP_DIRECTORY` | `Deploy.ps1`, `CopyUserFiles.ps1`, `UpdateAgents.ps1`, `DiGi.Laya/Scripts/DeployLaya.ps1`, `DiGi.Node/Scripts/DeployNodeRelease.ps1`, `DiGi.Node/Scripts/DeployNodeWorkflow.ps1` |
 | `WebAPI_Diagnostics.conf` | diagnostic key | `InvestigateServer.ps1` (`-Key` overrides) |
 | `Node_WebAPI.conf` | `HostUri`, `Key` (one server; no template) | `DiGi.Node/Scripts/UploadNodePackage.ps1` |
 | `LocalModelServer.conf` | `LMS_BASE`, `LMS_MODEL`, `LMS_CPU_THREADS`, `LMS_CLIENT_PROMPT_BUDGET`, `LMS_OUTPUT_RESERVE`, `LMS_OVERHEAD`, `LMS_SESSION_ROOT` (an environment variable of the same name overrides; all optional) | `LocalModelServer.ps1` (`Maintenance - Local Model Server.md`) |
@@ -86,6 +86,9 @@ They walk `Get-ChildItem -Directory -Filter "DiGi.*"` under the workspace root (
 - **`DeployNodeRelease.ps1`** (was `Deploy.ps1 -NodeRelease`, now an error) copies a signed DiGi Node release to
   `SOFTWARE_DIRECTORY` and backs it up. It calls **`PublishNodeRelease.ps1`**, which also runs on the server: that one checks
   every file first and copies `release.json` last, because Nextcloud keeps no order.
+- **`DeployNodeWorkflow.ps1`** copies the signed system workflows to `SOFTWARE_DIRECTORY\Scripts\ALIWAVA\Workflows`;
+  **`PublishNodeWorkflow.ps1`** installs them on the server into `WorkflowsDirectory`. Never copy a signed file by hand.
+  `SignNodeWorkflow.ps1` is the owner's to run.
 - **`PublishNodePackage.ps1`** builds and packs a DiGi Node package from a project and its `NodePackage.json`;
   `CheckNodePackage.ps1` refuses it when an assembly is missing or belongs to ASP.NET Core or Windows Desktop.
   A step declares `Inputs`, `Outputs` and `Tools` there; the script writes `TypeNames` itself and refuses an output type

@@ -18,7 +18,8 @@ Read this first; open a section only when its line applies to the change.
 Production rules apply unchanged (`Coding - General.md` §1): English, no `var`, type-prefixed names, zero warnings.
 
 ## 2. Project structure
-- One test project per project: `[ProjectName].xUnit` under `DiGi.Test/`.
+- One test project per project: `[ProjectName].xUnit` under `DiGi.Test/`. A project of a private repository has it in a
+  private test repository instead (`DiGi.Node*` → `DiGi.Node.Test/`): `DiGi.Test` is public and references no private one.
 - All facts in `public partial class Facts`, files under `/Facts/`, namespace = the test project (`DiGi.Core.xUnit`).
 - `Xunit` is a global using — never add `using Xunit;`.
 - `[Fact]` per test, named after the class/property/method under test (`Color()`, `PlanarIntersectionResult_Performance()`).
@@ -28,7 +29,8 @@ Production rules apply unchanged (`Coding - General.md` §1): English, no `var`,
 - **Input fixtures:** one shared folder `DiGi.Test/files/` for every test project (no per-project data folder), read in
   place (no `<CopyToOutputDirectory>`), resolved with `Core.xUnit.Query.FilePath(Assembly.GetExecutingAssembly(), "x.gmf")`
   (asserts the folder exists; needs `using System.Reflection;`) or `assembly.FilesDirectory()`. Large binaries are
-  git-tracked — keep samples minimal.
+  git-tracked — keep samples minimal. In another test repository `FilePath` takes a file it does not have from
+  `DiGi.Test/files/`.
 - **Everything a fact writes** (reports, dumps, benchmark logs) goes to the git-ignored `DiGi.Test/user files/reports/`
   via `assembly.ReportsDirectory()` / `Core.xUnit.Query.ReportsDirectory(...)` (both create it); `UserFilesDirectory()` is
   its parent. Never `files/`, never a machine path. Examples: `DiGi.CityGML.xUnit/Facts/InspectDuplicates.cs`,

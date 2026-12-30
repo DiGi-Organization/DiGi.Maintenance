@@ -14,8 +14,10 @@ tab is a link whose address a user shares.
 
 ## 1. The two tab layers
 - **Top-level tabs** (Account, Integrations, Nodes) are **server routes** - `/settings/account`, `/settings/integrations`,
-  `/settings/nodes`; the `_SettingsTabs.cshtml` bar of `<nav>` links with `aria-current="page"` on the active one, and a
-  tab the host does not list answers 404. Never make them hash tabs: routes give deep links, a sign-in `returnUrl` and
+  `/settings/nodes`. They are entries of the **Profile menu**: a host's `_Layout.cshtml` renders the shared partial
+  `Views/Shared/_SettingsMenu.cshtml` there, one link per tab in `SettingsTabs` with `aria-current="page"` on the active
+  one. The pages carry no bar of their own (until 2026-12-30 a `_SettingsTabs.cshtml` bar of `<nav>` links), and a tab
+  the host does not list answers 404. Never make them hash tabs: routes give deep links, a sign-in `returnUrl` and
   polling only on the visible page (`DiGi.Node/documentation/10 - Web UI.md` - §1.2, workspace-relative).
 - **A page's own sub-tabs** are one hash bar inside one page - `digiUser.setupNodeTabs()` wires `[data-role="node-tabs"]`
   and shows the panel each link names. All panels but the first start `hidden`, and the tabs are wired before the other
