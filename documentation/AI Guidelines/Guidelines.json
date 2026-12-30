@@ -104,6 +104,12 @@
       "route": "Personal access tokens (digi_pat_): accept one on a route, a new scope, the Settings page, a script or AI model calling with one"
     },
     {
+      "file": "Coding - UI Styles.md",
+      "category": "Coding",
+      "description": "Use when adding or changing a message, banner, warning or details pane in a DiGi web page or the DiGi Node tray - blue informs, amber warns (waiting included), red only for errors and failures.",
+      "route": "UI look, web and tray: a message, banner or warning (blue / amber / red), theme colours, the openable details pane"
+    },
+    {
       "file": "Coding - Settings Pages.md",
       "category": "Coding",
       "description": "Use when adding or renaming a tab of a settings page (Account/Integrations/Nodes) or writing a link to one - a sub-tab's hash is its label kebab-cased (#ai-models, #access-tokens) and its panel's id; internal hooks stay namespaced.",
