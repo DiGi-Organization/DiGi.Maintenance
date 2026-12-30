@@ -107,7 +107,7 @@
       "file": "Coding - UI Styles.md",
       "category": "Coding",
       "description": "Use when adding or changing a message, banner, warning or details pane in a DiGi web page or the DiGi Node tray - blue informs, amber warns (waiting included), red only for errors and failures.",
-      "route": "UI look, web and tray: a message, banner or warning (blue / amber / red), theme colours, the openable details pane"
+      "route": "UI look, web and tray: a message, banner or warning (blue / amber / red), theme colours, the openable details pane, row buttons"
     },
     {
       "file": "Coding - Settings Pages.md",
