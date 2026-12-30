@@ -8,7 +8,7 @@ Configuration settings for maintenance scripts are stored in relative configurat
 
 ### `user files/Directories.conf`
 Copy `files/Directories.conf` to `user files/Directories.conf` and configure the target path variables:
-- `SOFTWARE_DIRECTORY`: Target directory for software output binary synchronization (used by `Deploy.ps1`).
+- `SOFTWARE_DIRECTORY`: Target directory for software output binary synchronization (used by `Deploy.ps1`, `DiGi.Node/Scripts/DeployNodeRelease.ps1` and `DeployNodeWorkflow.ps1`).
 - `USER_FILES_BACKUP_DIRECTORY`: Target directory for copying and restoring repository `user files` folders (used by `CopyUserFiles.ps1`).
 - `NODE_RELEASE_BACKUP_DIRECTORY`: Where `DiGi.Node/Scripts/DeployNodeRelease.ps1` keeps a copy of each DiGi Node release, one folder per version. Choose a folder that leaves the machine, outside `SOFTWARE_DIRECTORY`. Empty or missing: a warning and no backup.
 - `GLOBAL_AGENTS_FILE`: Path to a machine-global `AGENTS.md` outside the workspace, refreshed from the AI Guidelines by `UpdateAgents.ps1`. Leave empty to skip that step.
@@ -36,7 +36,7 @@ run it (`Maintenance - Scripts.md` §8). Paths are relative to the workspace roo
 | `DiGi.Laya/Scripts/README.md` | `DeployLaya.ps1`, `InstallPythonEnvironment.ps1` |
 | `DiGi.WebAPI.WindowsService/Scripts/README.md` | `DeployWebAPIService.ps1`, `UpdateWebAPIService.ps1` |
 | `DiGi.GIS.WebAPI/Scripts/README.md` | `CheckBuildingDataColumns.ps1`, `SummarizeAddressPointImportLog.ps1` |
-| `DiGi.Node/Scripts/README.md` | `CheckNodePackage.ps1`, `DeployNodeRelease.ps1`, `NewNodeReleaseKey.ps1`, `PackNode.ps1`, `PublishNode.ps1`, `PublishNodePackage.ps1`, `PublishNodeRelease.ps1`, `SetupNodeDatabase.ps1`, `SignNodePackage.ps1`, `SignNodeRelease.ps1`, `UploadNodePackage.ps1` |
+| `DiGi.Node/Scripts/README.md` | `CheckNodePackage.ps1`, `DeployNodeRelease.ps1`, `DeployNodeWorkflow.ps1`, `NewNodeReleaseKey.ps1`, `PackNode.ps1`, `PublishNode.ps1`, `PublishNodePackage.ps1`, `PublishNodeRelease.ps1`, `PublishNodeWorkflow.ps1`, `SetupNodeDatabase.ps1`, `SignNodePackage.ps1`, `SignNodeRelease.ps1`, `SignNodeWorkflow.ps1`, `UploadNodePackage.ps1` |
 | `DiGi.GIS.PostgreSQL/Scripts/README.md` | `ExplainAddressPointSearch.ps1`, `ExplainOrtoDatasRetire.ps1` |
 
 ---
