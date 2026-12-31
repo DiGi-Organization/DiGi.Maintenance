@@ -335,7 +335,7 @@ foreach ($Pair in $SyncList) {
     if ($Pair.IsSite) {
         & (Join-Path $PSScriptRoot "WriteFileList.ps1") -Source $Pair.Source -Destination $Pair.Destination
         New-Item -ItemType Directory -Path "$softwareDir\Scripts\AWOW" -Force | Out-Null
-        Copy-Item -LiteralPath (Join-Path $PSScriptRoot "UpdateWebSites.ps1") -Destination "$softwareDir\Scripts\AWOW" -Force
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot "UpdateWebSites.ps1"), (Join-Path $PSScriptRoot "CheckWebSites.ps1") -Destination "$softwareDir\Scripts\AWOW" -Force
     }
 
     Write-Host "-------------------------------------------"

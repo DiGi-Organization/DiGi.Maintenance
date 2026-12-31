@@ -193,6 +193,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ".\UpdateWebSites.ps1"
 powershell -NoProfile -ExecutionPolicy Bypass -File ".\UpdateWebSites.ps1" -Name "DiGi.GIS.WebAPI.UI" -Keep "Harness.json"
 ```
 
+### Check the IIS Sites (on the web server)
+`CheckWebSites.ps1` answers after an update whether `DiGi.GIS.WebAPI.UI` and `DiGi.WebAPI.UI` are whole and end a session as `Coding - Web Sessions.md` asks. Read-only. `Deploy.ps1` puts it into `Scripts\AWOW` beside `UpdateWebSites.ps1`, whose `-Preview` it uses to compare the files; it also lists the dates of the setting files, asks the pages over the public address and counts the errors in the logs. As administrator, except with `-SkipFiles`, which runs anywhere. Exit codes: 0 passed, 1 a check failed, 2 a check could not be made or has to be read by a person.
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File ".\CheckWebSites.ps1"
+
+# Only the pages, from any computer
+powershell -NoProfile -ExecutionPolicy Bypass -File ".\CheckWebSites.ps1" -SkipFiles
+```
+
 ### Copy User Files
 Backs up each DiGi repository's `user files` folder to the destination as `<destination>\<repository>\user files`, or restores them from the destination into the workspace with `-Reverse` (alias `-Restore`). It iterates the top-level `DiGi.*` repositories under the workspace root, so a nested `bin\user files` is never touched; repositories without a `user files` folder are skipped; the top-level `reports` folder is never copied. It is a copy, not a mirror - files deleted at the source remain at the destination. The destination is `-Destination`, or `USER_FILES_BACKUP_DIRECTORY` in `user files/Directories.conf` when the parameter is omitted (neither set exits 1). On restore, a destination folder for a repository that is not in the workspace (for example bodyplan) is reported, not created. Exit codes: 0 success, 1 nothing was copied or restored or a copy failed, 2 invalid invocation (no `DiGi.*` repository under `-Root`).
 ```powershell
