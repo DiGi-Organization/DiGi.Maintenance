@@ -104,6 +104,12 @@
       "route": "Personal access tokens (digi_pat_): accept one on a route, a new scope, the Settings page, a script or AI model calling with one"
     },
     {
+      "file": "Coding - Web Sessions.md",
+      "category": "Coding",
+      "description": "Use when a web page or site needs a signed-in visitor, or a page script saves something - RequireSessionAsync not the cookie, no-store, one ended-session notice, unsaved work kept, return after sleep.",
+      "route": "A web page or site with a sign-in: private pages, log out, an ended session, unsaved work in a page script, coming back after hours away"
+    },
+    {
       "file": "Coding - UI Styles.md",
       "category": "Coding",
       "description": "Use when adding or changing a message, banner, warning or details pane in a DiGi web page or the DiGi Node tray - blue informs, amber warns (waiting included), red only for errors and failures.",

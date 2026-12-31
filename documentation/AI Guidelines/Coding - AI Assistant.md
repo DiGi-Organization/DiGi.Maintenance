@@ -20,7 +20,7 @@ Read this first; open a section only when its line applies to the change.
 - A new host implements `IHarnessModelHost`, or it has no setting per account and no limits. A capability allowlist (scripting, client tools) denies by default and uses its own key name (§3).
 - A user's own model gets no extra tool or right, and no other model ever answers in its place (§1).
 - A user's key: services only from `UserProviders`, HTTPS, no redirects, sealed by the web server, routes closed to models (§3).
-- A new host needs a real sign-in: reference DiGi.User.WebAPI.UI (its own host-only cookie), never widen `digi_user_token` to the parent domain (§3).
+- A new host needs a real sign-in: reference DiGi.User.WebAPI.UI (its own host-only cookie), never widen `digi_user_token` to the parent domain (§3); its pages follow `Coding - Web Sessions.md`.
 - Every relay or chat POST is JSON only. `[Consumes]` lets a request with no `Content-Type` through, so check `HasJsonContentType()` too (§3).
 - Server tools: errors are results, only a requested cancellation is rethrown, fixed base URI, allowlisted writes, `Bearer` = the user's token (§4).
 - Capability text goes in tool descriptions, not in the cached per-host system prompt (§4).
@@ -113,6 +113,7 @@ Read this first; open a section only when its line applies to the change.
      `UserController` is found as an application part and serves `/login`, `user/login`, `user/me`, `user/session`,
      `user/session/refresh` and `user/logout`;
    - supplies `Views/User/Login.cshtml` (form `gis-login-form`, `digiUser.setupLoginForm`) and its header control;
+   - follows `Coding - Web Sessions.md` for its private pages, the sign-in notice, log out and unsaved work;
    - resolves the user with `Query.UserEmailAsync(httpContext, httpClientFactory, cancellationToken)`: the session
      email, or null when there is no cookie, the token is refused or the service is unreachable (fail closed). Only a
      requested cancellation is rethrown. `GISHarnessHost.UserAsync` is the example.
