@@ -7,7 +7,7 @@ description: "Use when adding or changing a message, banner, warning or details 
 
 One look for the DiGi web pages and the DiGi Node tray application: the colour of a message, the theme values, the
 openable details pane, the closable banner and the buttons of a row. Applies to every new or changed message, banner,
-notice, details pane or list row in either.
+notice, details pane or list row in either. History: [Evidence](evidence.md).
 
 ## 1. Message levels
 The colour says how bad it is, the same on the web and in the tray.
@@ -21,11 +21,15 @@ The colour says how bad it is, the same on the web and in the tray.
 - A state that only waits is amber, never red: red read as "failed" makes the user act on nothing.
 - Shape: 1 px border, 8 px corners, 10 px / 16 px padding, text in the body colour (`#333`). The first sentence is
   semibold and says what is the matter; the rest follows in the same panel.
+- Several notes about one thing share one panel: the heading, then the notes as a list. A single note leads the panel
+  itself. No left bar and no bare coloured text for a message.
 - Web: `createNodeMessage(level, text)` of `wwwroot/js/user.js` with the `digi-message` classes of `settings.css`
-  (`DiGi.User.WebAPI.UI`). Tray: a `Border` with the style above (`DiGi.Node.UI/Themes/DiGi.xaml`).
+  (`DiGi.User.WebAPI.UI`); `setNodeMessageText` for a panel whose words change, and the same classes on a `div` for one
+  that holds a list. Tray: a `Border` with the style above (`DiGi.Node.UI/Themes/DiGi.xaml`).
 - An ended session has one notice, made by `user.js` with `session.css`; a page never writes its own
   (`Coding - Web Sessions.md` §3–§4).
-- A short remark at one field or row (why a button is disabled) is text, not a panel.
+- A short remark at one field or row (why a button is disabled, a value to check) is text, not a panel: warning text
+  colour `#8A5A00` when it asks for a look.
 - A row that cannot be used says why behind an amber "!" after its name, not in a line under it (§5).
 - Success (`#28A745` on `#E2F5E9`, `digi-message-success`, `Style_Border_Banner_Success`) confirms something done. It
   says how nothing is wrong, so it is not one of the three levels; a banner of §4 may take it.
@@ -65,8 +69,10 @@ a line of text somewhere in the form. `showNodeBanner(level, text)` of `user.js`
 - Layout: three columns - a 20 px level icon, the text (first sentence semibold), a plain 28 px cross without a border
   or ground (a soft ground while pointed at). Icon and cross sit level with the first line of text.
 - The cross is always there, also on a banner that leaves by itself.
-- **What has to stay in sight stays in the page**: a list of fields to check is shown by the form, and the banner only
-  says where to look. So is a state that lasts (a machine that failed its check, no machine is free): a panel of §1.
+- **What has to stay in sight stays in the page**, as a panel of §1: a list of things to check, and a state that lasts
+  (a machine that failed its check, no machine is free). No banner repeats that panel or only points at it
+  ("Check the notes above the form."): it covers the page and says nothing new. The exception is a panel out of sight
+  of the button that caused it (Export at the top of the Run form, its list by Run).
 
 ## 5. Buttons of a list row (web)
 Icons, not text buttons, at the top right of the row (`.digi-node-row-actions`), so that they form columns down the list.
@@ -83,8 +89,8 @@ Icons, not text buttons, at the top right of the row (`.digi-node-row-actions`),
 
 ## 6. Where the code does not follow this yet
 Change these when the area is touched; do not copy them.
-- Web: the banner of a machine that failed its security check (`.digi-node-banner`) is amber; a failure is red.
-- Web: `.digi-node-warning` (a left bar, no panel) still shows other warnings.
+- Web: the error of a job (`.digi-node-job-error`) and the outcomes of the Account and Integrations forms are bare red
+  text, not a panel.
 - Web: only Activity, Run and the saved setups use the banner; Machines, Jobs, the notification dialog and the access
   request page still write their outcomes as text.
 - Web: rows of Jobs and Machines still show Delete or Remove as a bin beside the three dots; Activity rows have text
