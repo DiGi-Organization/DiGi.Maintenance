@@ -131,6 +131,7 @@ $solutionOrder = @(
 	"DiGi.WebTracker\DiGi.WebTracker.sln",
 	# Each DiGi.Node.Packages.<Name> (DiGi.Node D49) comes after DiGi.Node and after the engine it carries. No engine and
 	# no DiGi.Node project may reference a package: that would be a cycle.
+	"DiGi.Node.Packages.Orto\DiGi.Node.Packages.Orto.slnx",
 	"DiGi.Node.Packages.Solar\DiGi.Node.Packages.Solar.slnx"
 	# add more in the order you need
 )
