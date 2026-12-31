@@ -23,6 +23,8 @@ The colour says how bad it is, the same on the web and in the tray.
   semibold and says what is the matter; the rest follows in the same panel.
 - Web: `createNodeMessage(level, text)` of `wwwroot/js/user.js` with the `digi-message` classes of `settings.css`
   (`DiGi.User.WebAPI.UI`). Tray: a `Border` with the style above (`DiGi.Node.UI/Themes/DiGi.xaml`).
+- An ended session has one notice, made by `user.js` with `session.css`; a page never writes its own
+  (`Coding - Web Sessions.md` §3–§4).
 - A short remark at one field or row (why a button is disabled) is text, not a panel.
 - A row that cannot be used says why behind an amber "!" after its name, not in a line under it (§5).
 - Success (`#28A745` on `#E2F5E9`, `digi-message-success`, `Style_Border_Banner_Success`) confirms something done. It

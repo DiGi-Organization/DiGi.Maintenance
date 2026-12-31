@@ -42,6 +42,7 @@ Then, in order (`DiGi.GIS.YOLO.UI`, `DiGi.YOLO.ONNX` are recent examples):
 6. `CheckHostDependencies.ps1`: a `$DeploymentUnits` entry only for an `Exe`/`WinExe`/web host.
 7. Version branch: bare SemVer off `main`, `git push -u origin <version>` (`GitHub - Branches and Commits.md` §4).
 8. `gh repo edit <owner>/<name> --description "..."` (empty by default).
+9. A web site whose visitors sign in: `Coding - Web Sessions.md` §1.
 
 ## 3. `Directory.Build.props`, language version, version stamp
 - **Every repository's props carry the template's settings** (DiGi.Maintenance#19): `LangVersion latest`, `Nullable`,

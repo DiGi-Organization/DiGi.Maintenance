@@ -50,6 +50,10 @@ the script and screenshots in the scratchpad.
 - **Phone size (375×812) has its own traps** (bodyplan #123, #125): `100vh` is taller than the visible area — use `100dvh`
   plus safe-area padding; a fixed negative margin clips content under an `overflow:hidden` body; an absolutely positioned
   hidden input with no positioned ancestor scrolls the page to a blank screen when tapped.
+- **Hours away and a sleeping computer** (`Coding - Web Sessions.md` §5): `page.clock.install()` and a reload, then
+  `clock.fast_forward("10:00:00")` for a computer left on, or `clock.set_system_time(...)`, which moves the clock and runs
+  no timer, for one that slept. The second finds what the first hides.
+- **Back reads requests from the browser cache**: after a log out, go back and look at the page, not only at its address.
 
 ## 5. Verify rendered output, not state
 On DiGi.GIS.WebAPI.UI#43 every state assertion (`renderer.shadowMap.enabled`, `light.castShadow`, `getEnvironmentState()`)
@@ -75,4 +79,5 @@ passed while no shade had ever reached the screen; only a screenshot statistic c
 | Responsive stacking | `set_viewport_size(<1100px)` → `flex-direction: column`, resizers `display:none`, no overflow |
 | Phone layout | 375×812 → nothing clipped, inputs tap without scrolling the page |
 | Shared header/footer collapse | layout toggle → `body` class toggles, viewport height grows |
+| Signed-in page, log out, ended session | the list of `Coding - Web Sessions.md` §6 |
 | Visual effect on/off | region luminance differs across the toggle and restores (§5) |

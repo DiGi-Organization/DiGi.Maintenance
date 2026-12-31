@@ -9,6 +9,8 @@ The settings pages of the web hosts (`/settings/account`, `/settings/integration
 shipped by `DiGi.User.WebAPI.UI/Views/User/` and a host may override one at the same path) hold two tab layers, and every
 tab is a link whose address a user shares.
 
+They need a session: the check, log out and unsaved input follow `Coding - Web Sessions.md`.
+
 > **The hash of a sub-tab is its tab's label in lower case, spaces to hyphens** (`#machines`, `#run`, `#ai-models`,
 > `#access-tokens`) - never an internal block name (`#settings-nodes-calculate`).
 
