@@ -112,6 +112,12 @@ RETURNING id, county_id, reference, subdivision_id;
     appends — a log, a counter, an insert without a key — must not sit behind this queue as written);
   - where double work matters, return `claimed_at` from the claim and acknowledge with
     `WHERE id = ANY(@ids) AND claimed_at = @claimedAt`.
+- **Release** (`ReleaseBuilding2DReferencesAsync`, DiGi.GIS.PostgreSQL#193): a caller that claims far ahead and ends early
+  gives the rest back instead of letting the lease run out. Say whether the entry was worked on: **untried** →
+  `claimed_at = NULL, attempts = GREATEST(attempts - 1, 0)`; **tried** → the attempt stays and
+  `claimed_at = to_timestamp(0)`, expired under every lease yet behind the never-claimed rows (`NULL` would put a hopeless
+  row at the head again, §3). Only rows with `claimed_at > to_timestamp(0)`, so a second release changes nothing, and
+  with `claimedBefore` a claim somebody else took since stays.
 - **Re-enqueue during a claim:** with `ON CONFLICT (county_id, reference) DO NOTHING` the new entry is dropped and the
   worker's acknowledgment then removes the old row. Correct when an entry means "reprocess from the current source" and
   the worker reads its input when it runs (the orthophoto case). **Wrong** when the entry carries a payload or describes a
