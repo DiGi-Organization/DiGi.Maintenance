@@ -4,6 +4,17 @@ One look for the DiGi web pages and the DiGi Node tray application: the colour o
 openable details pane, the closable banner and the buttons of a row. Applies to every new or changed message, banner,
 notice, details pane or list row in either. History: [Evidence](Evidence/Coding%20-%20UI%20Styles.md).
 
+## Checklist
+Read this first; open a section only when its line applies to the change.
+- The colour is the level: blue information, amber needs attention or waits, red failed or refused; one panel per thing (§1).
+- Colours come from the theme values, never typed into a page; no dark variant (§2).
+- More to tell about a row: the grey panel under it, opened by the arrow (§3).
+- **The outcome of a button is a banner**, a failure too, in words that stand alone; it is not a line in the page (§4).
+- Stays text in the page: a value to correct, an open dialog, an empty section, a new token, a refusal with a link (§4).
+- Buttons of a row are icons in a fixed order; one that cannot be used is greyed, not hidden (§5).
+- **Why a row cannot be used, or what its state means, is an amber "!" after its name**, opened above a scrolling list (§5).
+- Known gaps: fix them when the area is touched, do not copy them (§6).
+
 ## 1. Message levels
 The colour says how bad it is, the same on the web and in the tray.
 
@@ -25,7 +36,8 @@ The colour says how bad it is, the same on the web and in the tray.
   (`Coding - Web Sessions.md` §3–§4).
 - A short remark at one field or row (why a button is disabled, a value to check) is text, not a panel: warning text
   colour `#8A5A00` when it asks for a look.
-- A row that cannot be used says why behind an amber "!" after its name, not in a line under it (§5).
+- A row that cannot be used, or whose state needs explaining, says so behind an amber "!" after its name, not in a line
+  under it or beside its progress (§5).
 - Success (`#28A745` on `#E2F5E9`, `digi-message-success`, `Style_Border_Banner_Success`) confirms something done. It
   says how nothing is wrong, so it is not one of the three levels; a banner of §4 may take it.
 
@@ -54,9 +66,12 @@ A row that has more to tell opens a grey framed panel under itself, as a machine
 
 ## 4. Banner: the outcome of something the user did (web)
 "All messages are marked as read.", "Imported from …", "The run was not started." - said once, above the page, instead of
-a line of text somewhere in the form. `showNodeBanner(level, text)` of `user.js`, classes `digi-banner*` of
-`settings.css`.
+a line of text somewhere in the form. `showNodeBanner(level, text)` of `user.js` (`digiUser.showNodeBanner` from another
+script), classes `digi-banner*` of `settings.css`.
 
+- **Every button whose work ends out of sight of its words answers with a banner**: saved, reset, revoked, copied,
+  started, could not be cancelled. A failure is told too: a button that fails without a word looks broken.
+- The words stand alone, away from the button: "The limits are saved.", never "Saved.".
 - Place: fixed at the top centre, above the page; the newest on top, four at most; the same words replace the older one.
 - Level: `success` done, `info` done with something to do next, `warning` done only in part, `error` failed or refused.
 - Time: success and information 5 s, warning 10 s, **error until it is closed**. Pointing at a banner or focusing its
@@ -68,6 +83,9 @@ a line of text somewhere in the form. `showNodeBanner(level, text)` of `user.js`
   (a machine that failed its check, no machine is free). No banner repeats that panel or only points at it
   ("Check the notes above the form."): it covers the page and says nothing new. The exception is a panel out of sight
   of the button that caused it (Export at the top of the Run form, its list by Run).
+- **These stay text where they are**, never a banner: a value to correct, by its field; the answer of an open dialog,
+  which would cover the banner; why a section is empty; what has to be read or copied in peace (a new token, a changed
+  password); a refusal that holds a link ("Sign in again"); a result that belongs to one row (the test of a model).
 
 ## 5. Buttons of a list row (web)
 Icons, not text buttons, at the top right of the row (`.digi-node-row-actions`), so that they form columns down the list.
@@ -81,12 +99,16 @@ Icons, not text buttons, at the top right of the row (`.digi-node-row-actions`),
 - **Why the row cannot be used** is an amber "!" (`#E09100`) after its name: `createNodeHelp(name, reason)` with the
   `error` icon and `digi-node-help-warning`. Shown on hover, keyboard focus or a tap, as the grey "?" help of a field;
   several reasons share one mark. No warning line stays under the row.
+- **A state that needs explaining** takes the same mark, after the name and its badges: a paused run says that nothing new
+  starts, and the day it must finish by. Made with `createNodeWarningMark(name, label, text)`. What moves stays in sight
+  beside the progress ("Finishing 1 running job.", "Waiting for a machine.").
+- In a list that scrolls, `floatNodeHelp(mark)` opens the words above the page; without it the edge of the list cuts them
+  off. Build the mark again only when its words change, or a refresh closes it while it is read.
 
 ## 6. Where the code does not follow this yet
 Change these when the area is touched; do not copy them.
-- Web: the error of a job (`.digi-node-job-error`) and the outcomes of the Account and Integrations forms are bare red
-  text, not a panel.
-- Web: only Activity, Run and the saved setups use the banner; Machines, Jobs, the notification dialog and the access
-  request page still write their outcomes as text.
+- Web: the error of a job (`.digi-node-job-error`) and the refusals that stay in the Account and Integrations forms are
+  bare red text, not a panel.
+- Web: a model that was removed while its rules could not be deleted is told as text in the AI models card.
 - Web: rows of Jobs and Machines still show Delete or Remove as a bin beside the three dots; Activity rows have text
   buttons.
